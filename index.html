@@ -1207,7 +1207,7 @@ function wkLink(){
     if(s.L===1){if(!A.connected)log('Phone linked to car seat');A.connected=true;onStatus(s)}
     else{if(A.connected&&s.S!==0)log('Link lost: phone runs its own away timer');A.connected=false;if(s.E==='SESSION_END')onStatus(s)}});
   clearInterval(wk.timer);
-  wk.timer=setInterval(()=>{if(!wk.on)return;if(Date.now()-wk.last>5000){P('wkS').textContent='Linked to broker. No data from the Wokwi ESP32. Is the simulation running with the same code?';if(A.connected){A.connected=false;log('Wokwi ESP32 silent: treated as link lost')}}
+  wk.timer=setInterval(()=>{if(!wk.on)return;if(Date.now()-wk.last>15000){P('wkS').textContent='Linked to broker. No data from the Wokwi ESP32. Is the simulation running with the same code?';if(A.connected){A.connected=false;log('Wokwi ESP32 silent: treated as link lost')}}
     const raw=-59-22*Math.log10(Math.max(wk.dist,0.1))+gauss()*3;if(raw>-92)wkSend('RX='+Math.round(raw))},1000);
 }
 P('wkGo').onclick=wkLink;
