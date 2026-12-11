@@ -235,6 +235,15 @@ footer{max-width:1280px;margin:0 auto;padding:0 max(3vw,12px) 40px;color:var(--m
  .pgs{overflow:visible}.tabbar{position:sticky;bottom:10px;z-index:8}
  table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;margin-inline-start:-8em;width:7.5em;font-weight:700}
  #v-manual{padding:4px 16px 20px}}
+/* ---- polish v2.1 (11 Dec 2026) ---- */
+.trip::after{content:"";position:absolute;left:0;right:0;bottom:0;height:58%;background:linear-gradient(180deg,rgba(20,24,80,0),rgba(20,24,80,.5));pointer-events:none}
+.trip .tcap,.trip .rchip{z-index:1}.trip .tcap>div{min-width:0}
+.trip h2{font-size:clamp(16px,4.8vw,19px);line-height:1.2;overflow-wrap:anywhere}
+.role{display:flex;gap:4px;margin-top:12px;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:4px}
+.role button{flex:1;border:0;background:none;font:700 13px "Nunito Sans",sans-serif;color:var(--mute);padding:8px 6px;border-radius:999px;cursor:pointer;transition:background .2s,color .2s}
+.role button.on{background:var(--navy);color:#fff;box-shadow:0 6px 14px -8px rgba(38,49,143,.8)}
+#wkRoleN{margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--card2)}
+@media(max-width:600px){.alarm{position:fixed;border-radius:0;z-index:60}body.vphone .heroin{display:none}body.vphone header{padding-bottom:0}nav.top{margin-top:12px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.split .c,.built,.livechip,.hero-art{opacity:1;transform:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -351,8 +360,8 @@ footer{max-width:1280px;margin:0 auto;padding:0 max(3vw,12px) 40px;color:var(--m
 </section>
 <section class="view full" id="v-phone"><div id="phoneSlot2"></div></section>
 <section class="view doc" id="v-manual"><h1>User manual</h1>
-<p class="sub">Smart Infant Car Seat Monitoring System with Caregiver Proximity Detection and Automated Alerts · version 1, 10 Dec 2026</p>
-<div class="scroll" style="display:flex;gap:8px;margin:14px 0"><a class="pill" href="#manual" data-j="m1">1 Overview</a><a class="pill" href="#manual" data-j="m2">2 Seat states</a><a class="pill" href="#manual" data-j="m3">3 Alerts and reset</a><a class="pill" href="#manual" data-j="m4">4 Wiring</a><a class="pill" href="#manual" data-j="m5">5 Simulator</a><a class="pill" href="#manual" data-j="m5b">5b Wokwi</a><a class="pill" href="#manual" data-j="m6">6 Real BLE</a><a class="pill" href="#manual" data-j="m6b">6b Blynk alerts</a><a class="pill" href="#manual" data-j="m7">7 Calibration</a><a class="pill" href="#manual" data-j="m8">8 Limitations</a><a class="pill" href="#manual" data-j="m9">9 Troubleshooting</a></div>
+<p class="sub">Smart Infant Car Seat Monitoring System with Caregiver Proximity Detection and Automated Alerts · version 2, Dec 2026</p>
+<div class="scroll" style="display:flex;gap:8px;margin:14px 0"><a class="pill" href="#manual" data-j="m1">1 Overview</a><a class="pill" href="#manual" data-j="m2">2 Seat states</a><a class="pill" href="#manual" data-j="m3">3 Alerts and reset</a><a class="pill" href="#manual" data-j="m4">4 Wiring</a><a class="pill" href="#manual" data-j="m5">5 Simulator</a><a class="pill" href="#manual" data-j="m5b">5b Wokwi</a><a class="pill" href="#manual" data-j="m6">6 Real BLE</a><a class="pill" href="#manual" data-j="m7">7 Calibration</a><a class="pill" href="#manual" data-j="m8">8 Limitations</a><a class="pill" href="#manual" data-j="m9">9 Troubleshooting</a></div>
 
 <h2 id="m1">1. What the system does</h2>
 <p>The system checks whether an infant aged 0–2 years is in the car seat, and it warns the caregiver if they walk away and leave the infant behind. It works in two stages.</p>
@@ -407,38 +416,24 @@ footer{max-width:1280px;margin:0 auto;padding:0 max(3vw,12px) 40px;color:var(--m
 <h2 id="m5b">5b. Wokwi online simulation linked to the app</h2>
 <p>Wokwi simulates the real ESP32-C3 code and circuit (load cell + HX711, buckle switch, buzzer, LED and reset button). Wokwi cannot make a Bluetooth link to a phone, so in this simulation the link uses <b>Wi-Fi + MQTT</b> through the free public broker broker.hivemq.com. The app sends a <b>simulated RSSI</b>, worked out from the distance slider, to the ESP32 every second. The ESP32 runs the same logic as the BLE firmware. If no RSSI arrives for 10 s, the link counts as lost, just like a lost BLE connection.</p>
 <ol>
-<li>Go to <b>wokwi.com</b>, then New project, then <b>ESP32-C3</b>. Replace <b>sketch.ino</b> and <b>diagram.json</b> with the files from the <i>wokwi</i> folder. In the Library Manager, add <b>HX711</b>, <b>PubSubClient</b> and <b>Blynk</b>, or paste libraries.txt.</li>
+<li>Go to <b>wokwi.com</b>, then New project, then <b>ESP32-C3</b>. Replace <b>sketch.ino</b> and <b>diagram.json</b> with the files from the <i>wokwi</i> folder. In the Library Manager, add <b>HX711</b> and <b>PubSubClient</b>, or paste libraries.txt.</li>
 <li>Press the green Play button. In the serial monitor, wait for "[MQTT] connected".</li>
-<li>Open the standalone <b>index.html</b> in Chrome (laptop) or on your phone. MQTT is blocked inside the Claude preview, just like Bluetooth. Choose <b>Wokwi (online)</b>, check that the pairing code matches <code>PAIR_CODE</code> in sketch.ino, then press <b>Link</b>.</li>
+<li>Open <b>nurainfarhana02-ui.github.io/seatguard</b> on the laptop and on the phone. Both open in <b>Wokwi (online)</b> mode and link by themselves when the pairing code matches <code>PAIR_CODE</code> in sketch.ino (otherwise press <b>Link</b>). Choose <b>Caregiver's phone</b> on the phone and <b>Monitor screen</b> on the laptop. Only the caregiver's phone sends the distance; every screen shows the same live state.</li>
 <li>In Wokwi, click the HX711 and set the weight to 4 kg or more, then slide the <b>Buckle</b> switch. The seat becomes INFANT PRESENT, the link starts and the app shows "Connected".</li>
-<li>Drag the app's <b>Simulated phone distance</b> past about 2 m. After 1 minute (the demo delay), the Wokwi LED blinks, the buzzer sounds 60 s on and 30 s off, and the app shows the alarm.</li>
+<li>On the caregiver's phone, drag <b>Caregiver distance</b> past about 2 m. After the demo delay (10 s with <code>FAST_DEMO 1</code>, 1 minute with <code>FAST_DEMO 0</code>), the Wokwi LED blinks, the buzzer sounds and every screen shows the alarm.</li>
 <li>Press the Wokwi <b>RESET</b> button or the app's Reset button. Both are refused while the baby is in the seat. Set the weight to 0, open the buckle and move the distance back under 2 m. The alarm resets automatically.</li>
 </ol>
 <p class="note">Anyone who knows your pairing code can see the messages on the public broker, so do not use personal data. For your own copy, change the code in both the sketch and the app.</p>
 
 <h2 id="m6">6. Real BLE mode (with the ESP32-C3)</h2>
 <ol>
-<li>Install the Arduino IDE, then add the esp32 board package by Espressif (3.0.x), the <b>HX711</b> library by bogde and the <b>Blynk</b> library.</li>
-<li>Open <b>SmartInfantSeat_BLE.ino</b> (also in the ESP32 code tab), choose <b>ESP32C3 Dev Module</b> and upload it. Keep the seat empty at power-on so that the load cell is zeroed (tare).</li>
+<li>Install the Arduino IDE, then add the esp32 board package by Espressif <b>3.3.x</b> (do not update to 4.0, its new BLE library does not compile with this code) and the <b>HX711</b> library by bogde. Set Tools, Partition Scheme to <b>Huge APP</b>.</li>
+<li>Open <b>SmartInfantSeat.ino</b> (also in the ESP32 code tab), choose <b>ESP32C3 Dev Module</b> and upload it. Keep the seat empty at power-on so that the load cell is zeroed (tare).</li>
 <li>Open the app in <b>Chrome on an Android phone</b>, <b>Bluefy on an iPhone/iPad</b>, or Chrome/Edge on a laptop. Web Bluetooth only works when the page has its own https:// address, for example on GitHub Pages. It does not work inside a preview frame. On iPhone, Safari and Chrome both use Apple's WebKit engine, so neither supports Web Bluetooth. Install the free <b>Bluefy – Web BLE Browser</b> from the App Store and open the app's link in Bluefy. This has not been tested with this app yet.</li>
 <li>Switch to <b>Real BLE (ESP32)</b>, put an infant (or a test weight) in the seat and fasten the buckle. Then press <b>Connect</b> and choose <b>InfantSeat-C3</b>.</li>
 <li>The ESP32 measures the phone's RSSI and sends the state about once per second. The app shows the same screens as in the simulator.</li>
 </ol>
-<p class="note">The web app gets RSSI from the ESP32, because Chrome does not give a web page the RSSI of a connected device. The ESP32 reads it with esp_ble_gap_read_rssi().</p>
-
-<h2 id="m6b">6b. Locked-phone alerts with Blynk push notifications</h2>
-<p>A web page cannot alert a locked phone, and web Bluetooth pauses when the screen is off (always on iPhone/Bluefy). To cover this, the ESP32 also sends <b>Blynk push notifications</b> over Wi-Fi. The Blynk app shows them even when the phone is locked. The ESP32 needs Wi-Fi in the car, for example the caregiver's phone hotspot.</p>
-<ol>
-<li>In <b>Blynk Console</b>, open your template and go to <b>Events &amp; Notifications</b>. Create three events and turn on notifications for the device owner:
-<table class="stack"><thead><tr><th>Event code</th><th>Type</th><th>Sent when</th></tr></thead><tbody>
-<tr><td>infant_left_alert</td><td>Critical</td><td>Alarm starts, then every 2 minutes while it stays active</td></tr>
-<tr><td>caregiver_near</td><td>Info</td><td>The caregiver comes back near during the away countdown</td></tr>
-<tr><td>alarm_reset</td><td>Info</td><td>The alarm is reset (automatically, from the app or with the button)</td></tr>
-</tbody></table></li>
-<li>Copy the 3 lines from <b>Device Info</b> (template ID, template name and auth token) into the sketch, and set <code>USE_BLYNK</code> to <code>1</code>. On the real board, also fill in <code>WIFI_SSID</code> and <code>WIFI_PASS</code> with the phone hotspot details (2.4 GHz). In Wokwi, Wi-Fi is Wokwi-GUEST automatically.</li>
-<li>Install the <b>Blynk IoT</b> app on the caregiver's phone (Android or iPhone), log in, and allow notifications. On iPhone, also allow Critical Alerts if Blynk asks.</li>
-</ol>
-<p class="note">Events do not use datastreams, so this fits the free plan. Blynk limits how many events a device can send per day, so the repeat is set to every 2 minutes. Do not make it faster. BLE and Wi-Fi share one radio on the ESP32-C3, which works but should be tested on the real board.</p>
+<p class="note">The web app gets RSSI from the ESP32, because Chrome does not give a web page the RSSI of a connected device. The ESP32 reads it with ble_gap_conn_rssi() (NimBLE, esp32 core 3.3.x).</p>
 
 <h2 id="m7">7. Calibration</h2>
 <ol>
@@ -450,9 +445,9 @@ footer{max-width:1280px;margin:0 auto;padding:0 max(3vw,12px) 40px;color:var(--m
 <h2 id="m8">8. Limitations</h2>
 <ul>
 <li>RSSI is <b>not an exact distance</b>. It changes with the phone model, orientation, body blocking, the car body and interference. "2 m" is only an estimated threshold.</li>
-<li>A web page cannot run in the background. If the browser is closed or the phone is locked, the web app's alert may not appear. Locked-phone alerts come from Blynk push notifications (section 6b), which need Wi-Fi. The buzzer and LED on the device always work.</li>
+<li>A web page cannot run in the background. If the browser is closed or the phone is locked, the web app's alert may not appear. Keep the app open and the screen on during a test. The buzzer and LED on the device always work.</li>
 <li>The simulator uses a mathematical RSSI model. It shows how the logic works, but it does not prove real BLE performance.</li>
-<li>The firmware has not been compiled or tested on hardware yet.</li>
+<li>The firmware compiles in the Arduino IDE (esp32 core 3.3.12, ESP32C3 Dev Module) but has not been tested on a real board yet.</li>
 </ul>
 
 <h2 id="m9">9. Troubleshooting</h2>
@@ -466,14 +461,18 @@ footer{max-width:1280px;margin:0 auto;padding:0 max(3vw,12px) 40px;color:var(--m
 </section>
 <section class="view" id="v-firmware">
   <h2>ESP32-C3 firmware (Arduino)</h2>
-  <p class="sub">Board: ESP32C3 Dev Module (esp32 core 3.0.x). Libraries: HX711 by bogde and Blynk. This code has not been compiled or tested on a board yet, so test it before you rely on it. It uses the same BLE UUIDs and messages as this app.</p>
+  <p class="sub">Board: ESP32C3 Dev Module, esp32 core 3.3.x, Partition Scheme Huge APP. Library: HX711 by bogde. It compiles in the Arduino IDE but has not been tested on a real board yet. It uses the same BLE UUIDs and messages as this app.</p>
   <p><button class="btn" id="cpy">Copy code</button> <span id="cpyMsg" class="note"></span></p>
   <pre id="fw">/*
   Smart Infant Car Seat Monitoring System with Caregiver Proximity Detection
   and Automated Alerts  -  ESP32-C3 BLE FIRMWARE (for the real board)
   PSM, UTeM (BTech Electrical Engineering Technology, Automation &amp; Robotics)
 
-  Board in Arduino IDE : &quot;ESP32C3 Dev Module&quot; (esp32 core by Espressif, 3.x)
+  Board in Arduino IDE : &quot;ESP32C3 Dev Module&quot; (esp32 core by Espressif, 3.3.x)
+                         Tools &gt; Partition Scheme &gt; &quot;Huge APP (3MB No OTA/1MB SPIFFS)&quot;
+                         (BLE + Wi-Fi + Blynk is about 1.4 MB, too big for the default 1.2 MB)
+                         Do NOT use esp32 core 4.x: its BLE library has a new API and this
+                         sketch will not compile there. Compile-checked on core 3.3.13 (11 Dec 2026).
   Libraries            : &quot;HX711&quot; by Bogdan Necula (bogde), &quot;Blynk&quot; by Volodymyr Shymanskyy
   BLE                  : built-in ESP32 BLE library (no extra install)
 
@@ -517,9 +516,9 @@ footer{max-width:1280px;margin:0 auto;padding:0 max(3vw,12px) 40px;color:var(--m
 //   alarm_reset        (Info)       alarm reset (auto, app or button)
 // Paste YOUR 3 lines from Blynk Console -&gt; Devices -&gt; Device Info here.
 // They must stay above the Blynk #include.
-#define USE_BLYNK 0   // set to 1 AFTER you paste your own 3 Blynk lines below
-#define BLYNK_TEMPLATE_ID   &quot;TMPLxxxxxxxxx&quot;
-#define BLYNK_TEMPLATE_NAME &quot;Smart Infant Seat&quot;
+#define USE_BLYNK 0   // set to 1 AFTER you paste your auth token + hotspot below
+#define BLYNK_TEMPLATE_ID   &quot;TMPL6lCGl_TgQ&quot;
+#define BLYNK_TEMPLATE_NAME &quot;SMART INFANT BABY CAR SEAT&quot;
 #define BLYNK_AUTH_TOKEN    &quot;YourAuthTokenHere&quot;
 const char WIFI_SSID[] = &quot;YourPhoneHotspot&quot;;   // 2.4 GHz hotspot / Wi-Fi
 const char WIFI_PASS[] = &quot;YourHotspotPassword&quot;;
@@ -593,7 +592,11 @@ volatile int lastRssi = -100;
 float rssiF = -100;
 bool near = false;
 bool advertising = false;
-esp_bd_addr_t peerAddr;
+#if defined(CONFIG_NIMBLE_ENABLED)
+uint16_t peerConn = 0;            // NimBLE (default stack on ESP32-C3, core 3.x)
+#else
+esp_bd_addr_t peerAddr;           // Bluedroid (core 2.x)
+#endif
 volatile bool cmdReset = false;
 String lastEvent = &quot;&quot;;
 
@@ -613,6 +616,12 @@ void pushEvent(const char *code, const char *text) {
 }
 
 // ===================== BLE CALLBACKS =====================
+#if defined(CONFIG_NIMBLE_ENABLED)
+void requestRssi() {                       // NimBLE: RSSI is read directly
+  int8_t r;
+  if (ble_gap_conn_rssi(peerConn, &amp;r) == 0) { lastRssi = r; newRssi = true; }
+}
+#else
 static void gapHandler(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *param) {
   if (event == ESP_GAP_BLE_READ_RSSI_COMPLETE_EVT &amp;&amp;
       param-&gt;read_rssi_cmpl.status == ESP_BT_STATUS_SUCCESS) {
@@ -620,10 +629,17 @@ static void gapHandler(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *par
     newRssi = true;
   }
 }
+void requestRssi() { esp_ble_gap_read_rssi(peerAddr); }   // answer arrives in gapHandler
+#endif
 
 class ServerCB : public BLEServerCallbacks {
+#if defined(CONFIG_NIMBLE_ENABLED)
+  void onConnect(BLEServer *s, ble_gap_conn_desc *desc) override {
+    peerConn = desc-&gt;conn_handle;
+#else
   void onConnect(BLEServer *s, esp_ble_gatts_cb_param_t *param) override {
     memcpy(peerAddr, param-&gt;connect.remote_bda, sizeof(esp_bd_addr_t));
+#endif
     connected = true;
     haveRssi = false;
     advertising = false;          // Bluedroid stops advertising on connect
@@ -690,6 +706,32 @@ void sendStatus() {
   Serial.println(buf);
 }
 
+// ---- Blynk dashboard data: V0 weight, V1 buckle, V2 caregiver away, V3 status, V4 alarm ----
+// Same datastreams as the Wokwi simulation. Sent only on change (checked every 3 s).
+unsigned long lastBlynkSync = 0;
+#if USE_BLYNK
+float bW = -1; int bB = -1, bC = -1, bA = -1; String bS = &quot;&quot;;
+const char *seatName(Seat s) {
+  switch (s) { case SEAT_PRESENT: return &quot;INFANT PRESENT&quot;; case SEAT_LOAD_NO_BUCKLE: return &quot;INFANT NOT SECURED&quot;;
+               case SEAT_BUCKLE_ONLY: return &quot;BUCKLED - NO INFANT&quot;; default: return &quot;INFANT NOT PRESENT&quot;; }
+}
+BLYNK_CONNECTED() { bW = -1; bB = bC = bA = -1; bS = &quot;&quot;; }
+BLYNK_WRITE(V4) { if (param.asInt() == 0) cmdReset = true; }   // &quot;Reset alarm&quot; on the Blynk dashboard
+#endif
+void blynkSync() {
+#if USE_BLYNK
+  if (!Blynk.connected()) return;
+  int away = (seat == SEAT_PRESENT &amp;&amp; !near) ? 1 : 0, al = alarmState == AL_ALARM ? 1 : 0;
+  String st = String(seatName(seat));
+  if (al) st += &quot; | ALARM&quot;; else if (alarmState == AL_COUNTDOWN) st += &quot; | caregiver away&quot;; else if (seat == SEAT_PRESENT) st += &quot; | caregiver near&quot;;
+  if (fabs(weightKg - bW) &gt;= 0.05) { bW = weightKg; Blynk.virtualWrite(V0, weightKg); }
+  if ((int)buckle != bB) { bB = buckle; Blynk.virtualWrite(V1, buckle ? 1 : 0); }
+  if (away != bC)   { bC = away;   Blynk.virtualWrite(V2, away); }
+  if (st != bS)     { bS = st;     Blynk.virtualWrite(V3, st); }
+  if (al != bA)     { bA = al;     Blynk.virtualWrite(V4, al); }
+#endif
+}
+
 // ===================== SETUP =====================
 void setup() {
   Serial.begin(115200);
@@ -708,7 +750,9 @@ void setup() {
   scale.tare();                       // seat must be EMPTY at power-on
 
   BLEDevice::init(DEVICE_NAME);
+#if !defined(CONFIG_NIMBLE_ENABLED)
   BLEDevice::setCustomGapHandler(gapHandler);
+#endif
   server = BLEDevice::createServer();
   server-&gt;setCallbacks(new ServerCB());
   BLEService *svc = server-&gt;createService(SERVICE_UUID);
@@ -753,7 +797,7 @@ void loop() {
   // ---- Proximity (RSSI of the connected phone) ----
   if (connected &amp;&amp; now - lastRssiReq &gt;= 500) {
     lastRssiReq = now;
-    esp_ble_gap_read_rssi(peerAddr);
+    requestRssi();
   }
   if (connected &amp;&amp; newRssi) {
     newRssi = false;
@@ -819,16 +863,18 @@ void loop() {
 
   // ---- Report to phone + serial (every 1 s, or at once on an event) ----
   if (now - lastNotify &gt;= 1000 || lastEvent.length()) { lastNotify = now; sendStatus(); }
+  if (now - lastBlynkSync &gt;= 3000) { lastBlynkSync = now; blynkSync(); }
 }
 </pre>
   <h2 style="margin-top:30px">Wokwi simulation files</h2>
   <p class="sub">Paste these into a new ESP32-C3 project on wokwi.com. See manual section 5b.</p>
   <h3 style="margin-top:16px">sketch.ino</h3><pre>/*
-  Smart Infant Car Seat Monitoring System - WOKWI ONLINE SIMULATION (v3)
+  Smart Infant Car Seat Monitoring System - WOKWI ONLINE SIMULATION (v4)
   PSM, UTeM (BTech Electrical Engineering Technology, Automation &amp; Robotics)
 
   Wokwi board : ESP32-C3-DevKitM-1
-  Libraries   : HX711 (bogde), PubSubClient   (see libraries.txt)
+  Libraries   : HX711 (bogde), PubSubClient, Blynk   (see libraries.txt)
+  v4 (11 Dec 2026): Blynk keep-alive for the slow Wokwi clock, same rules as v3.
 
   WHY MQTT? Wokwi cannot simulate Bluetooth to a real phone. In this
   simulation the BLE link is replaced by Wi-Fi + MQTT (public broker
@@ -870,10 +916,16 @@ void loop() {
 //   alarm_reset        (Info)       alarm reset (auto, app or button)
 // Paste YOUR 3 lines from Blynk Console -&gt; Devices -&gt; Device Info here.
 // They must stay above the Blynk #include.
-#define USE_BLYNK 0   // set to 1 AFTER you paste your own 3 Blynk lines below
-#define BLYNK_TEMPLATE_ID   &quot;TMPLxxxxxxxxx&quot;
-#define BLYNK_TEMPLATE_NAME &quot;Smart Infant Seat&quot;
+#define USE_BLYNK 0   // 0 = app + Wokwi only (chosen 11 Dec 2026). 1 = also send to Blynk
+#define BLYNK_TEMPLATE_ID   &quot;TMPL6lCGl_TgQ&quot;
+#define BLYNK_TEMPLATE_NAME &quot;SMART INFANT BABY CAR SEAT&quot;
 #define BLYNK_AUTH_TOKEN    &quot;YourAuthTokenHere&quot;
+
+// Wokwi often runs an ESP32 much slower than real time (seen: about 3 %).
+// Blynk marks the device Offline if it hears nothing for too long in REAL
+// time, so in the simulation a tiny ping is sent every 1 simulated second.
+// Keep this 0 on real hardware (it is not needed there).
+#define SIM_KEEPALIVE 1
 
 #include &lt;WiFi.h&gt;
 #include &lt;PubSubClient.h&gt;
@@ -887,9 +939,19 @@ const char *PAIR_CODE = &quot;sg-ain-7k3q&quot;;   // must match &quot;Pairing c
 const char *MQTT_HOST = &quot;broker.hivemq.com&quot;;
 const int   MQTT_PORT = 1883;
 
+// FAST_DEMO 1: short timings so a live demo finishes in a few real minutes,
+// because Wokwi runs much slower than real time. FAST_DEMO 0: 1 min demo delay,
+// buzzer 60 s ON / 30 s OFF as designed. Real design: away delay 30 min.
+#define FAST_DEMO 1
+#if FAST_DEMO
+const unsigned long AWAY_DELAY_MS = 10UL * 1000UL;   // fast demo: 10 s (simulated time)
+const unsigned long BUZZER_ON_MS  = 10UL * 1000UL;   // same 2:1 pattern as 60 s / 30 s
+const unsigned long BUZZER_OFF_MS = 5UL * 1000UL;
+#else
 const unsigned long AWAY_DELAY_MS = 60UL * 1000UL;   // demo: 1 min. Real: 30UL*60UL*1000UL
 const unsigned long BUZZER_ON_MS  = 60UL * 1000UL;
 const unsigned long BUZZER_OFF_MS = 30UL * 1000UL;
+#endif
 const unsigned long LED_BLINK_MS  = 300UL;
 const unsigned long LINK_TIMEOUT_MS = 10000UL;       // no RSSI for 10 s = link lost
 float thresholdKg = 2.5;
@@ -1089,11 +1151,15 @@ void loop() {
 
   if (now - lastPub &gt;= 1000 || lastEvent.length()) { lastPub = now; publishStatus(); }
   if (now - lastBlynkSync &gt;= 3000) { lastBlynkSync = now; blynkSync(); }
+#if USE_BLYNK &amp;&amp; SIM_KEEPALIVE
+  static unsigned long lastPing = 0;
+  if (now - lastPing &gt;= 1000 &amp;&amp; Blynk.connected()) { lastPing = now; Blynk.sendCmd(BLYNK_CMD_PING); }
+#endif
 }
 </pre>
   <h3>diagram.json</h3><pre>{
   &quot;version&quot;: 1,
-  &quot;author&quot;: &quot;PSM - Smart Infant Car Seat Monitor (v3, MQTT link to SeatGuard app)&quot;,
+  &quot;author&quot;: &quot;PSM - Smart Infant Car Seat Monitor (v4, Blynk + MQTT link to SeatGuard app)&quot;,
   &quot;editor&quot;: &quot;wokwi&quot;,
   &quot;parts&quot;: [
     { &quot;type&quot;: &quot;board-esp32-c3-devkitm-1&quot;, &quot;id&quot;: &quot;esp&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
@@ -1145,8 +1211,10 @@ Blynk</pre>
     <div class="warnbox" id="bleWarn" style="display:none"></div>
     <div id="wkBox" style="display:none" class="panel">
       <div class="set" style="margin:0;grid-template-columns:minmax(0,1fr) auto;align-items:end"><div><label for="wkCode">Pairing code (same as sketch.ino)</label><input id="wkCode" value="sg-ain-7k3q" autocomplete="off"></div><button class="btn" id="wkGo">Link</button></div>
-      <label for="wkD" style="display:block;font-size:14px;font-weight:700;margin-top:10px">Simulated phone distance <span id="wkDV" style="float:right;font-weight:600" class="note">1.0 m</span></label>
-      <input type="range" id="wkD" min="0.3" max="15" step="0.1" value="1">
+      <div class="role" role="group" aria-label="This device is"><button type="button" id="rCg">Caregiver's phone</button><button type="button" id="rMon">Monitor screen</button></div>
+      <div id="wkDBox"><label for="wkD" style="display:block;font-size:14px;font-weight:700;margin-top:10px">Caregiver distance (simulated) <span id="wkDV" style="float:right;font-weight:600" class="note">1.0 m</span></label>
+      <input type="range" id="wkD" min="0.3" max="15" step="0.1" value="1"></div>
+      <div class="note" id="wkRoleN" style="display:none">This screen only watches the seat. The caregiver's phone sends the distance.</div>
       <div class="note" id="wkS">Not linked to the broker</div>
     </div>
     <div class="trip s0" id="stCard">
@@ -1319,7 +1387,7 @@ function render(){
   P('wkBox').style.display=mode==='wokwi'?'':'none';
   // connection
   let dot='var(--off)',t='Waiting for car seat',sub='ESP32 starts BLE when an infant is detected';
-  if(A.connected){dot='var(--safe)';t='Connected to InfantSeat-C3';sub='BLE link active'}
+  if(A.connected){dot='var(--safe)';t='Connected to InfantSeat-C3';sub=mode!=='wokwi'?'BLE link active':wk.role==='cg'?'Live from Wokwi · this phone sends the distance':'Live from Wokwi · monitor screen'}
   else if(s&&s.S===0&&s.A===0){dot='var(--off)';t='Monitoring ended';sub='Seat empty. The ESP32 starts BLE again when an infant is detected.'}
   else if(s){dot='var(--bad)';t='Connection lost';sub='Phone out of range or seat powered off. Using last known state.'}
   else if(A.adv){dot='var(--info)';t='Car seat found';sub='ESP32 is advertising'}
@@ -1477,7 +1545,15 @@ async function bleWrite(t){if(!cmdChar||!A.connected)return;try{await cmdChar.wr
 P('bConn').onclick=bleConnect;
 
 /* ===================== WOKWI LINK (MQTT over WebSocket) ===================== */
-const wk={on:false,cli:null,dist:1,code:'',last:0,timer:null};
+const wk={on:false,cli:null,dist:1,code:'',last:0,timer:null,id:Math.random().toString(16).slice(2,10),role:'cg',rd:null};
+try{wk.role=localStorage.getItem('sg_role')||((matchMedia('(pointer:coarse)').matches||innerWidth<700)?'cg':'mon')}catch(e){}
+function wkUi(o){if(wk.cli&&wk.on)wk.cli.publish('seatguard/'+wk.code+'/ui',JSON.stringify(Object.assign({id:wk.id},o)))}
+function roleNote(){P('wkRoleN').textContent=wk.role==='cg'?'':(wk.rd!=null?"Caregiver's phone is about "+wk.rd.toFixed(1)+' m from the seat (simulated). ':'')+"This screen only watches the seat. The caregiver's phone sends the distance."}
+function setRole(r,quiet){wk.role=r;try{localStorage.setItem('sg_role',r)}catch(e){}
+  P('rCg').classList.toggle('on',r==='cg');P('rMon').classList.toggle('on',r!=='cg');
+  P('wkDBox').style.display=r==='cg'?'':'none';P('wkRoleN').style.display=r==='cg'?'none':'';roleNote();
+  if(r==='cg'&&!quiet)wkUi({claim:1});if(!quiet)log(r==='cg'?"This device is the caregiver's phone":'This device is a monitor screen')}
+P('rCg').onclick=()=>setRole('cg');P('rMon').onclick=()=>setRole('mon');setRole(wk.role,true);
 try{const c=localStorage.getItem('wkcode');if(c)P('wkCode').value=c}catch(e){}
 P('wkD').oninput=e=>{wk.dist=+e.target.value;P('wkDV').textContent=wk.dist.toFixed(1)+' m'};
 function wkSend(t){if(wk.cli&&wk.on)wk.cli.publish('seatguard/'+wk.code+'/cmd',t)}
@@ -1489,9 +1565,13 @@ function wkLink(){
   const cli=mqtt.connect(window.SEATGUARD_BROKER||'wss://broker.hivemq.com:8884/mqtt',{clientId:'seatguard-app-'+Math.random().toString(16).slice(2,10),reconnectPeriod:3000,connectTimeout:8000});
   wk.cli=cli;P('wkGo').textContent='Unlink';
   const fail=setTimeout(()=>{if(!wk.on)P('wkS').textContent='Cannot reach the broker. If this page is open inside a preview frame, open the standalone index.html instead (manual section 5b).'},9000);
-  cli.on('connect',()=>{clearTimeout(fail);wk.on=true;cli.subscribe('seatguard/'+wk.code+'/status');P('wkS').textContent='Linked to broker. Waiting for the Wokwi ESP32 (start the simulation)…';log('Linked to Wokwi broker, code '+wk.code)});
+  cli.on('connect',()=>{clearTimeout(fail);wk.on=true;cli.subscribe('seatguard/'+wk.code+'/status');cli.subscribe('seatguard/'+wk.code+'/ui');if(wk.role==='cg')wkUi({claim:1});P('wkS').textContent='Linked to broker. Waiting for the Wokwi ESP32 (start the simulation)…';log('Linked to Wokwi broker, code '+wk.code)});
   cli.on('close',()=>{wk.on=false});
-  cli.on('message',(t,msg)=>{const s=parse(new TextDecoder().decode(msg));wk.last=Date.now();
+  cli.on('message',(t,msg)=>{const txt=new TextDecoder().decode(msg);
+    if(t.endsWith('/ui')){let o;try{o=JSON.parse(txt)}catch(e){return}if(!o||o.id===wk.id)return;
+      if(o.claim&&wk.role==='cg'){setRole('mon',true);log("Another device is now the caregiver's phone. This one is a monitor screen.")}
+      if(typeof o.d==='number'){wk.rd=o.d;if(wk.role!=='cg')roleNote()}return}
+    const s=parse(txt);wk.last=Date.now();
     P('wkS').textContent='Wokwi ESP32 online · link '+(s.L?'active':'inactive');
     if(s.E&&EV[s.E])log(EV[s.E]);if(s.E==='RESET_DENIED')P('alM').textContent=EV[s.E];
     A.adv=s.X===1;
@@ -1499,7 +1579,7 @@ function wkLink(){
     else{if(A.connected&&s.S!==0)log('Link lost: phone runs its own away timer');A.connected=false;if(s.E==='SESSION_END')onStatus(s)}});
   clearInterval(wk.timer);
   wk.timer=setInterval(()=>{if(!wk.on)return;if(Date.now()-wk.last>15000){P('wkS').textContent='Linked to broker. No data from the Wokwi ESP32. Is the simulation running with the same code?';if(A.connected){A.connected=false;log('Wokwi ESP32 silent: treated as link lost')}}
-    const raw=-59-22*Math.log10(Math.max(wk.dist,0.1))+gauss()*3;if(raw>-92)wkSend('RX='+Math.round(raw))},1000);
+    if(wk.role!=='cg')return;wkUi({d:wk.dist});const raw=-59-22*Math.log10(Math.max(wk.dist,0.1))+gauss()*3;if(raw>-92)wkSend('RX='+Math.round(raw))},1000);
 }
 P('wkGo').onclick=wkLink;
 
@@ -1636,20 +1716,21 @@ applyProfile();
 {let ok=false;try{ok=sessionStorage.getItem('sg_in')==='1'&&!!prof()}catch(x){}if(!ok)showAuth()}
 
 /* ===================== MODE + ROUTING ===================== */
-function setMode(m){if(mode==='wokwi'&&m!=='wokwi'&&wk.cli)wkLink();mode=m;$('mSim').classList.toggle('on',m==='sim');$('mBle').classList.toggle('on',m==='ble');$('mWk').classList.toggle('on',m==='wokwi');
+function setMode(m){if(mode==='wokwi'&&m!=='wokwi'&&wk.cli)wkLink();mode=m;try{localStorage.setItem('sg_mode',m)}catch(e){}$('mSim').classList.toggle('on',m==='sim');$('mBle').classList.toggle('on',m==='ble');$('mWk').classList.toggle('on',m==='wokwi');
   A.st=null;A.connected=false;A.adv=false;resetHist();P('log').textContent='';P('pMsg').textContent='';
   const w=m==='ble'?bleSupportMsg():'';P('bleWarn').style.display=w?'':'none';P('bleWarn').textContent=w;
   if(m!=='sim'&&location.hash!=='#phone')location.hash='phone';log(m==='sim'?'Simulation mode':m==='wokwi'?'Wokwi mode: start the Wokwi simulation, then press Link':'Real BLE mode: press Connect')}
 $('mSim').onclick=()=>setMode('sim');$('mWk').onclick=()=>setMode('wokwi');$('mBle').onclick=()=>setMode('ble');
-function route(){const v=(location.hash||'#simulator').slice(1);const ok=['simulator','phone','results','manual','firmware'].includes(v)?v:'simulator',view=ok==='results'?'phone':ok;
-  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+view));
+function route(){const v=(location.hash||(innerWidth<=600?'#phone':'#simulator')).slice(1);const ok=['simulator','phone','results','manual','firmware'].includes(v)?v:'simulator',view=ok==='results'?'phone':ok;
+  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+view));document.body.classList.toggle('vphone',view==='phone');
   document.querySelectorAll('nav.top a').forEach(a=>a.classList.toggle('on',a.dataset.v===ok));
   if(view==='phone'||view==='simulator')mountPhone(view);
   if(ok==='results')goTab('results');else if(ok==='phone'&&curTab==='results')goTab('home')}
 addEventListener('hashchange',route);route();
 $('cpy').onclick=async()=>{try{await navigator.clipboard.writeText($('fw').textContent);$('cpyMsg').textContent='Copied.'}catch(e){$('cpyMsg').textContent='Copy blocked here: select the code and copy it by hand.'}};
 document.querySelectorAll('[data-j]').forEach(a=>a.onclick=e=>{e.preventDefault();$(a.dataset.j).scrollIntoView({behavior:'smooth'})});
-setMode('sim');
+{let m='wokwi';try{m=localStorage.getItem('sg_mode')||'wokwi'}catch(e){}if(!['sim','wokwi','ble'].includes(m))m='wokwi';setMode(m);
+ if(m==='wokwi'&&typeof mqtt!=='undefined'&&P('wkCode').value.trim())setTimeout(()=>{if(!wk.cli)wkLink()},300)}
 }
 </script>
 </body>
