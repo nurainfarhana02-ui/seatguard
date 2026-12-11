@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F4F6F8">
+<title>SeatGuard – Smart Infant Car Seat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<style>
+:root{
+  --bg:#F4F6F8; --card:#FFFFFF; --ink:#16212E; --sub:#5E6B7A; --line:#E3E8EE;
+  --ok:#14945F; --okBg:#E6F6EE; --warn:#C77A00; --warnBg:#FFF4DE; --bad:#D22F2F; --badBg:#FDE9E9;
+  --idle:#6B7785; --idleBg:#EEF1F4; --acc:#2463EB; --r:20px;
+  font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--ink)}
+body{min-height:100vh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+input,select{font:inherit;color:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding:16px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:38px;height:38px;border-radius:12px;background:var(--ink);display:grid;place-items:center}
+.brand h1{font-size:19px;font-weight:800;letter-spacing:-.3px}
+.brand small{display:block;font-size:12px;color:var(--sub);font-weight:500}
+.hdr-r{display:flex;align-items:center;gap:8px}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:13px;font-weight:600;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--idle)}
+.dot.live{background:var(--ok);box-shadow:0 0 0 0 rgba(20,148,95,.5);animation:pulse 1.6s infinite}
+.dot.wait{background:var(--warn)}
+@keyframes pulse{70%{box-shadow:0 0 0 8px rgba(20,148,95,0)}100%{box-shadow:0 0 0 0 rgba(20,148,95,0)}}
+.icon-btn{width:40px;height:40px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center}
+.grid{display:grid;gap:16px}
+@media(min-width:900px){.grid{grid-template-columns:1.35fr 1fr;align-items:start}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.card h2{font-size:13px;font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:.6px;margin-bottom:12px}
+/* hero */
+.hero{border-radius:24px;padding:22px;display:flex;gap:18px;align-items:center;transition:background .3s,border-color .3s;border:2px solid transparent}
+.hero .seat{flex:0 0 auto;width:96px;height:96px;border-radius:24px;display:grid;place-items:center;background:rgba(255,255,255,.7)}
+.hero .txt{flex:1;min-width:0}
+.hero .tag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.75);margin-bottom:8px}
+.hero h3{font-size:26px;line-height:1.15;font-weight:800;letter-spacing:-.5px}
+.hero p{margin-top:6px;color:var(--sub);font-size:15px;line-height:1.4}
+.s-ok{background:var(--okBg);border-color:#BDE5D0}.s-ok .tag,.s-ok h3{color:var(--ok)}
+.s-warn{background:var(--warnBg);border-color:#F5D99A}.s-warn .tag,.s-warn h3{color:var(--warn)}
+.s-bad{background:var(--badBg);border-color:#F3B4B4}.s-bad .tag,.s-bad h3{color:var(--bad)}
+.s-idle{background:var(--idleBg);border-color:var(--line)}.s-idle .tag,.s-idle h3{color:var(--idle)}
+.count{display:none;align-items:center;gap:14px;margin-top:14px}
+.count.on{display:flex}
+.ring{width:64px;height:64px;flex:0 0 auto}
+.count b{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
+.count span{display:block;font-size:13px;color:var(--sub)}
+/* tiles */
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+.tile .k{font-size:12px;font-weight:600;color:var(--sub);display:flex;align-items:center;gap:6px}
+.tile .v{font-size:22px;font-weight:800;margin-top:8px;letter-spacing:-.3px}
+.tile .h{font-size:12px;color:var(--sub);margin-top:2px}
+.v.ok{color:var(--ok)}.v.warn{color:var(--warn)}.v.bad{color:var(--bad)}.v.idle{color:var(--idle)}
+.bar{height:6px;border-radius:6px;background:var(--idleBg);margin-top:10px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ok);border-radius:6px;transition:width .4s}
+/* caregiver */
+.dist{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.dist b{font-size:34px;font-weight:800;letter-spacing:-.6px;font-variant-numeric:tabular-nums}
+.dist span{font-size:13px;color:var(--sub)}
+.track{position:relative;margin:18px 0 6px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:10px;border-radius:10px;background:linear-gradient(90deg,var(--ok) 0 var(--z),var(--warn) var(--z) 100%);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:#fff;border:3px solid var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.2)}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid var(--ink)}
+.scale{display:flex;justify-content:space-between;font-size:11px;color:var(--sub)}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:13px 14px;border-radius:14px;font-weight:700;font-size:15px;background:var(--idleBg)}
+.btn.pri{background:var(--ink);color:#fff}
+.btn.danger{background:var(--bad);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.note{font-size:13px;color:var(--sub);margin-top:10px;line-height:1.45}
+.mon{display:none}
+.is-monitor .cg-only{display:none}.is-monitor .mon{display:block}
+.rssi{font-size:13px;color:var(--sub);margin-top:4px}
+/* activity */
+.acts{list-style:none;max-height:340px;overflow:auto}
+.acts li{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.35}
+.acts li:first-child{border-top:0}
+.acts time{flex:0 0 auto;color:var(--sub);font-variant-numeric:tabular-nums;font-size:13px;width:62px}
+.acts .bdot{flex:0 0 auto;width:8px;height:8px;border-radius:50%;margin-top:6px;background:var(--idle)}
+.acts .ok{background:var(--ok)}.acts .warn{background:var(--warn)}.acts .bad{background:var(--bad)}
+.empty{color:var(--sub);font-size:14px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:12px 16px;border-radius:14px;font-size:14px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;max-width:92vw;z-index:60}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+/* alarm */
+#alarm{position:fixed;inset:0;background:var(--bad);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;z-index:50}
+#alarm.on{display:flex;animation:flash 1s steps(2) infinite}
+@keyframes flash{50%{background:#A91E1E}}
+#alarm h2{font-size:34px;font-weight:800;letter-spacing:-.5px;margin:18px 0 8px}
+#alarm p{font-size:17px;opacity:.95;max-width:420px;line-height:1.45}
+#alarm .acts2{display:flex;flex-direction:column;gap:10px;margin-top:26px;width:min(340px,100%)}
+#alarm .btn{background:#fff;color:var(--bad)}
+#alarm .btn.ghost{background:rgba(255,255,255,.18);color:#fff}
+#alMsg{min-height:22px;font-size:14px;margin-top:12px;font-weight:600}
+/* settings sheet */
+#sheet{position:fixed;inset:0;background:rgba(22,33,46,.45);display:none;align-items:flex-end;justify-content:center;z-index:40}
+#sheet.on{display:flex}
+@media(min-width:700px){#sheet{align-items:center}}
+.panel{background:var(--card);width:min(520px,100%);max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:20px}
+@media(min-width:700px){.panel{border-radius:24px}}
+.panel h3{font-size:20px;font-weight:800;margin-bottom:4px}
+.row{margin-top:16px}
+.row label{display:block;font-size:13px;font-weight:700;color:var(--sub);margin-bottom:6px}
+.row input[type=text],.row input[type=number]{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:16px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--idleBg);border-radius:12px;padding:4px;gap:4px}
+.seg button{padding:10px;border-radius:9px;font-weight:700;font-size:14px;color:var(--sub)}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.hint{font-size:12px;color:var(--sub);margin-top:6px;line-height:1.4}
+.ble-only{display:none}.src-ble .ble-only{display:block}.src-ble .wk-only{display:none}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <header>
+    <div class="brand">
+      <div class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
+      <div><h1>SeatGuard</h1><small>Smart infant car seat monitor</small></div>
+    </div>
+    <div class="hdr-r">
+      <span class="pill" id="connPill"><span class="dot" id="connDot"></span><span id="connTxt">Offline</span></span>
+      <button class="icon-btn" id="soundBtn" title="Alarm sound" aria-label="Alarm sound"></button>
+      <button class="icon-btn" id="setBtn" title="Settings" aria-label="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <section>
+      <div class="hero s-idle" id="hero">
+        <div class="seat" id="seatIc"></div>
+        <div class="txt">
+          <span class="tag" id="hTag">Not connected</span>
+          <h3 id="hTitle">Waiting for the car seat</h3>
+          <p id="hSub">Start the Wokwi simulation, then this screen updates by itself.</p>
+          <div class="count" id="count">
+            <svg class="ring" viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="none" stroke="rgba(0,0,0,.08)" stroke-width="7"/><circle id="ringArc" cx="32" cy="32" r="27" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-dasharray="169.6" stroke-dashoffset="0" transform="rotate(-90 32 32)"/></svg>
+            <div><b id="cntV">0:00</b><span>until the alarm sounds</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tiles">
+        <div class="tile"><div class="k">Weight</div><div class="v idle" id="tW">--</div><div class="h" id="tWh">Infant threshold 2.5 kg</div><div class="bar"><i id="tWbar"></i></div></div>
+        <div class="tile"><div class="k">Buckle</div><div class="v idle" id="tB">--</div><div class="h" id="tBh">Harness clip</div></div>
+        <div class="tile"><div class="k">Caregiver</div><div class="v idle" id="tC">--</div><div class="h" id="tCh">Phone signal</div></div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h2>Alarm control</h2>
+        <button class="btn danger" id="resetBtn" style="width:100%">Reset alarm</button>
+        <p class="note" id="resetNote">Reset works only when the baby is out of the seat (buckle open and no weight). The seat also resets by itself when the caregiver comes back and takes the baby out.</p>
+      </div>
+    </section>
+
+    <section class="grid" style="grid-template-columns:1fr">
+      <div class="card">
+        <h2>Caregiver distance</h2>
+        <div class="cg-only">
+          <div class="dist"><div><b id="dV">1.0 m</b><div class="rssi" id="dR">Signal about -59 dBm</div></div><span id="dZ">Near the car</span></div>
+          <div class="track wk-only"><input type="range" id="dIn" min="0" max="16" step="0.5" value="1"></div>
+          <div class="scale wk-only"><span>0 m</span><span>2 m limit</span><span>15 m</span><span>Out of range</span></div>
+          <div class="quick wk-only">
+            <button class="btn" id="nearBtn">Walk back to car</button>
+            <button class="btn pri" id="awayBtn">Walk away</button>
+          </div>
+          <div class="ble-only">
+            <button class="btn pri" id="bleBtn" style="width:100%">Connect to car seat (Bluetooth)</button>
+            <p class="note" id="bleNote">The seat measures this phone's signal itself. Keep this page open.</p>
+          </div>
+          <p class="note wk-only">This device is the caregiver's phone. In the simulation the slider plays you walking away from the car. More than about 2 m counts as away.</p>
+        </div>
+        <div class="mon">
+          <div class="dist"><div><b id="mV">--</b><div class="rssi" id="mR">Waiting for the caregiver's phone</div></div><span id="mZ"></span></div>
+          <p class="note">This screen is a monitor. The caregiver's phone controls the distance. Change it in Settings.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Recent activity</h2>
+        <ul class="acts" id="acts"><li class="empty">No activity yet.</li></ul>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div id="alarm" role="alertdialog" aria-live="assertive">
+  <svg width="86" height="86" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+  <h2>Baby still in the car!</h2>
+  <p>The infant is in the car seat and the caregiver has been away too long. Go back to the car now.</p>
+  <div class="acts2">
+    <button class="btn" id="alReset">Reset alarm</button>
+    <button class="btn ghost" id="alHide">Hide for 30 seconds</button>
+  </div>
+  <div id="alMsg"></div>
+</div>
+
+<div id="sheet">
+  <div class="panel">
+    <h3>Settings</h3>
+    <p class="hint">Saved on this device only.</p>
+    <div class="row"><label>This device is</label>
+      <div class="seg" id="roleSeg"><button data-v="caregiver">Caregiver's phone</button><button data-v="monitor">Monitor screen</button></div>
+      <p class="hint">Use one caregiver's phone and as many monitor screens as you like (for example the laptop). All of them update live.</p></div>
+    <div class="row"><label>Car seat source</label>
+      <div class="seg" id="srcSeg"><button data-v="wokwi">Wokwi simulation</button><button data-v="ble">Real seat (Bluetooth)</button></div>
+      <p class="hint">Real seat needs the ESP32-C3 prototype and Chrome on Android or a laptop (Bluefy on iPhone).</p></div>
+    <div class="row"><label for="code">Pairing code</label><input type="text" id="code" autocomplete="off" spellcheck="false">
+      <p class="hint">Must match PAIR_CODE in the sketch. Every device with the same code sees the same seat.</p></div>
+    <div class="row"><label for="thr">Infant weight threshold (kg)</label><input type="number" id="thr" min="0.5" max="20" step="0.1"></div>
+    <div class="row"><label for="near">Near limit (signal, dBm)</label><input type="number" id="near" min="-100" max="-40" step="1">
+      <p class="hint">-66 dBm stands for about 2 m. Calibrate with the real phone and seat.</p></div>
+    <div class="row" style="display:flex;gap:10px"><button class="btn" id="setClose" style="flex:1">Cancel</button><button class="btn pri" id="setSave" style="flex:1">Save</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const BROKER='wss://broker.hivemq.com:8884/mqtt';
+const UUID={svc:'2f72225d-306f-49e0-a877-0afe9a40b7b9',st:'bf32d2b2-cc7c-4d2e-a97d-6f351fd17e1e',cmd:'2bd5c498-ad0a-4393-8d39-15ea44171e90'};
+const ME=Math.random().toString(16).slice(2,10);
+const cfg=Object.assign({role:/Mobi|Android|iPhone/i.test(navigator.userAgent)?'caregiver':'monitor',src:'wokwi',code:'sg-ain-7k3q',thr:2.5,near:-66,sound:false},JSON.parse(localStorage.getItem('sg3')||'{}'));
+const save=()=>localStorage.setItem('sg3',JSON.stringify(cfg));
+let cli=null,mqttOn=false,st=null,lastSt=0,dist=1,peerDist=null,peerAt=0,countMax=0,prevA=0,prevS=-1,alHideUntil=0;
+let bleDev=null,bleCmd=null,bleOn=false;
+
+/* ---------- seat icon ---------- */
+function seatSvg(color,baby){return '<svg width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="'+color+'" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">'+
+'<path d="M14 40c0-14 6-26 18-30 8-2 14 2 16 8l2 8"/><path d="M10 40h44l-4 10H16z"/><path d="M20 50l-4 6M44 50l4 6"/>'+
+(baby?'<circle cx="33" cy="22" r="5" fill="'+color+'" stroke="none"/><path d="M26 38c1-6 4-9 7-9s6 3 7 9" fill="'+color+'" stroke="none" opacity=".85"/>':'')+
+'<path d="M30 30v10" opacity="'+(baby?1:.35)+'"/></svg>'}
+const COL={ok:'#14945F',warn:'#C77A00',bad:'#D22F2F',idle:'#6B7785'};
+
+/* ---------- activity ---------- */
+const EV={AWAY:['Caregiver walked away: countdown started','warn'],NEAR:['Caregiver is back near the car','ok'],ALARM:['ALARM: buzzer and LED on, baby still in the car','bad'],
+ RESET_DENIED:['Reset refused: baby still in the seat (buckle fastened or weight detected)','warn'],RESET_APP:['Alarm reset from the app','ok'],RESET_BUTTON:['Alarm reset with the button on the seat','ok'],
+ AUTO_RESET:['Alarm cleared: caregiver back and baby taken out','ok'],SESSION_END:['Seat empty: monitoring stopped','idle']};
+const acts=[];
+function act(msg,kind='idle'){const t=new Date();acts.unshift({t,msg,kind});acts.length=Math.min(acts.length,40);
+ $('acts').innerHTML=acts.map(a=>'<li><time>'+a.t.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'})+'</time><span class="bdot '+a.kind+'"></span><span>'+a.msg+'</span></li>').join('')}
+function toast(m){const e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3200)}
+
+/* ---------- sound ---------- */
+let ac=null,gain=null;
+function ensureAudio(){if(ac)return;try{ac=new AudioContext();const o=ac.createOscillator();gain=ac.createGain();o.type='square';o.frequency.value=2200;gain.gain.value=0;o.connect(gain).connect(ac.destination);o.start()}catch(e){}}
+function beep(on){if(gain)gain.gain.setTargetAtTime(on&&cfg.sound?0.07:0,ac.currentTime,0.01)}
+function drawSound(){$('soundBtn').innerHTML=cfg.sound?'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>':'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>'}
+$('soundBtn').onclick=()=>{cfg.sound=!cfg.sound;save();ensureAudio();if(ac&&ac.state==='suspended')ac.resume();drawSound();toast(cfg.sound?'Alarm sound on':'Alarm sound off')};
+
+/* ---------- status parsing ---------- */
+function parse(txt){const o={};txt.split(';').forEach(kv=>{const i=kv.indexOf('=');if(i>0)o[kv.slice(0,i)]=kv.slice(i+1)});
+ return{S:+o.S||0,W:+o.W||0,B:+o.B||0,R:o.R===undefined?-127:+o.R,N:+o.N||0,A:+o.A||0,T:+o.T||0,H:+o.H||cfg.thr,Q:+o.Q||cfg.near,L:o.L===undefined?1:+o.L,X:o.X===undefined?1:+o.X,E:o.E||''}}
+function onStatus(txt,fromBle){const s=parse(txt);st=s;lastSt=Date.now();
+ if(fromBle&&mqttOn)cli.publish(topic('status'),txt);           // relay real seat to monitor screens
+ if(s.E&&EV[s.E]){act(EV[s.E][0],EV[s.E][1]);if(s.E==='RESET_DENIED'){$('alMsg').textContent='Reset refused: take the baby out first.';toast('Reset refused: baby still in the seat')}}
+ if(s.S!==prevS&&prevS!==-1){const n={0:['Seat empty','idle'],1:['Baby detected and buckled in','ok'],2:['Baby detected but buckle is OPEN','warn'],3:['Buckle fastened, no baby','idle']}[s.S];act(n[0],n[1])}
+ prevS=s.S;render()}
+
+/* ---------- distance model (simulation only) ---------- */
+const OUT=16;
+const rssiOf=d=>Math.round(-59-22*Math.log10(Math.max(d,0.1)));
+const nearLimitM=()=>Math.pow(10,(-59-cfg.near)/22);
+function drawDist(){const out=dist>=OUT;$('dV').textContent=out?'Out of range':dist.toFixed(1)+' m';
+ $('dR').textContent=out?'No signal: link lost':'Signal about '+rssiOf(dist)+' dBm';
+ const near=!out&&rssiOf(dist)>=cfg.near;$('dZ').textContent=near?'Near the car':'Away from the car';$('dZ').style.color=near?COL.ok:COL.warn;
+ $('dIn').style.setProperty('--z',(nearLimitM()/OUT*100).toFixed(1)+'%');$('dIn').value=dist}
+$('dIn').oninput=e=>{dist=+e.target.value;drawDist();sendRssi()};
+$('nearBtn').onclick=()=>{dist=1;drawDist();sendRssi()};
+$('awayBtn').onclick=()=>{dist=8;drawDist();sendRssi()};
+
+/* ---------- MQTT (Wokwi link + live sync between devices) ---------- */
+const topic=t=>'seatguard/'+cfg.code+'/'+t;
+function connect(){if(cli){try{cli.end(true)}catch(e){}}mqttOn=false;
+ if(!window.mqtt){act('Could not load the connection library. Check the internet connection.','bad');return}
+ cli=mqtt.connect(BROKER,{clientId:'sg-app-'+ME,reconnectPeriod:3000,connectTimeout:8000});
+ cli.on('connect',()=>{mqttOn=true;cli.subscribe([topic('status'),topic('cmd'),topic('ui')]);act('Connected to the live link ('+cfg.code+')','ok');
+   if(cfg.role==='caregiver')claim();render()});
+ cli.on('close',()=>{mqttOn=false;render()});
+ cli.on('message',(t,m)=>{const v=m.toString();
+   if(t===topic('status')){if(!(cfg.src==='ble'&&bleOn))onStatus(v,false)}
+   else if(t===topic('ui')){try{const o=JSON.parse(v);if(o.id===ME)return;
+       if(o.claim&&cfg.role==='caregiver'){cfg.role='monitor';save();applyRole();toast('Another device is now the caregiver’s phone. This screen is a monitor.')}
+       if('d' in o){peerDist={d:o.d,u:o.u||'m'};peerAt=Date.now();render()}}catch(e){}}
+   else if(t===topic('cmd')&&cfg.src==='ble'&&bleOn&&cfg.role==='caregiver'){if(/^(RESET|THR=|RSSI=)/.test(v))bleWrite(v)}   // monitor → real seat
+ })}
+function claim(){if(mqttOn)cli.publish(topic('ui'),JSON.stringify({id:ME,claim:1}))}
+function sendCmd(c){if(cfg.src==='ble'&&bleOn)bleWrite(c);else if(mqttOn)cli.publish(topic('cmd'),c)}
+function sendRssi(){if(cfg.role!=='caregiver'||!mqttOn)return;
+ if(cfg.src==='wokwi'&&dist<OUT)cli.publish(topic('cmd'),'RX='+(rssiOf(dist)+Math.round((Math.random()-.5)*4)));
+ const ble=cfg.src==='ble';cli.publish(topic('ui'),JSON.stringify({id:ME,u:ble?'dBm':'m',d:ble?(st&&st.R>-127?st.R:null):(dist>=OUT?null:dist)}))}
+setInterval(sendRssi,1000);
+
+/* ---------- Bluetooth (real ESP32-C3 seat) ---------- */
+async function bleConnect(){
+ if(!('bluetooth' in navigator)){$('bleNote').textContent='This browser has no Web Bluetooth. Use Chrome on Android or a laptop, or Bluefy on iPhone.';return}
+ try{bleDev=await navigator.bluetooth.requestDevice({filters:[{services:[UUID.svc]}]});
+  bleDev.addEventListener('gattserverdisconnected',()=>{bleOn=false;act('Bluetooth link lost: caregiver counts as away','warn');render();setTimeout(bleGatt,5000)});
+  await bleGatt()}catch(e){$('bleNote').textContent='Bluetooth: '+e.message}}
+async function bleGatt(){if(!bleDev||bleOn)return;try{const srv=await bleDev.gatt.connect(),svc=await srv.getPrimaryService(UUID.svc);
+  const s=await svc.getCharacteristic(UUID.st);bleCmd=await svc.getCharacteristic(UUID.cmd);
+  s.addEventListener('characteristicvaluechanged',e=>onStatus(new TextDecoder().decode(e.target.value),true));
+  await s.startNotifications();bleOn=true;act('Connected to '+(bleDev.name||'car seat')+' by Bluetooth','ok');bleWrite('THR='+cfg.thr);bleWrite('RSSI='+cfg.near);render()}catch(e){setTimeout(bleGatt,5000)}}
+async function bleWrite(t){if(!bleCmd||!bleOn)return;try{await bleCmd.writeValue(new TextEncoder().encode(t))}catch(e){}}
+$('bleBtn').onclick=bleConnect;
+
+/* ---------- reset ---------- */
+function doReset(){ensureAudio();if(!st||st.A!==2){toast('There is no alarm to reset');return}
+ $('alMsg').textContent='Reset sent…';sendCmd('RESET')}
+$('resetBtn').onclick=doReset;$('alReset').onclick=doReset;
+$('alHide').onclick=()=>{alHideUntil=Date.now()+30000;render()};
+
+/* ---------- render ---------- */
+function fmt(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function setHero(kind,tag,title,sub,baby){const h=$('hero');h.className='hero s-'+kind;$('hTag').textContent=tag;$('hTitle').textContent=title;$('hSub').textContent=sub;$('seatIc').innerHTML=seatSvg(COL[kind],baby)}
+function tile(id,txt,kind,hint){$(id).textContent=txt;$(id).className='v '+kind;if(hint!==undefined)$(id+'h').textContent=hint}
+function render(){
+ const live=st&&Date.now()-lastSt<15000;
+ // connection pill
+ const dot=$('connDot');dot.className='dot'+(live?' live':mqttOn||bleOn?' wait':'');
+ $('connTxt').textContent=live?(cfg.src==='ble'?'Seat live (Bluetooth)':'Seat live (Wokwi)'):mqttOn?'Waiting for seat':bleOn?'Waiting for seat':'Offline';
+ if(!live){setHero('idle','Not connected','Waiting for the car seat',cfg.src==='wokwi'?'Start the Wokwi simulation. This screen updates by itself once the seat is running.':'Press "Connect to car seat" on the caregiver’s phone.',false);
+   $('count').classList.remove('on');['tW','tB','tC'].forEach(i=>tile(i,'--','idle'));$('tWbar').style.width='0';$('resetBtn').disabled=true;showAlarm(false);return}
+ const s=st,thr=s.H||cfg.thr;
+ // tiles
+ tile('tW',s.W.toFixed(1)+' kg',s.W>=thr?'ok':'idle','Infant threshold '+thr.toFixed(1)+' kg');$('tWbar').style.width=Math.min(100,s.W/(thr*3)*100)+'%';
+ tile('tB',s.B?'Fastened':'Open',s.B?'ok':(s.W>=thr?'warn':'idle'));
+ const linked=s.R>-127;
+ if(s.S!==1&&s.A===0)tile('tC','Standby','idle','Starts when baby is buckled');
+ else tile('tC',s.N?'Near':'Away',s.N?'ok':'warn',linked?'Signal '+s.R+' dBm':'No link to phone');
+ // hero
+ if(s.A===2){setHero('bad','Alarm','Baby still in the car!','Buzzer and LED are on at the seat. Go back to the car now.',true)}
+ else if(s.A===1){setHero('warn','Caregiver away','Come back to the car','The baby is buckled in and you have walked away.',true)}
+ else if(s.S===1){setHero('ok','Protected','Baby secured',s.N?'Buckled in and the caregiver is nearby. Monitoring is on.':'Buckled in. Checking the caregiver’s phone…',true)}
+ else if(s.S===2){setHero('warn','Check buckle','Buckle not fastened','A baby is detected in the seat but the harness clip is open.',true)}
+ else if(s.S===3){setHero('idle','Standby','Seat empty','The buckle is fastened but no baby is detected.',false)}
+ else setHero('idle','Standby','Seat empty','No baby in the seat. Monitoring starts when a baby is buckled in.',false);
+ // countdown
+ if(s.A===1){if(prevA!==1||s.T>countMax)countMax=Math.max(s.T,1);$('count').classList.add('on');$('cntV').textContent=fmt(s.T);$('ringArc').style.strokeDashoffset=(169.6*(1-s.T/countMax)).toFixed(1)}
+ else $('count').classList.remove('on');
+ $('resetBtn').disabled=s.A!==2;
+ if(s.A===2&&prevA!==2){alHideUntil=0;$('alMsg').textContent=''}
+ if(s.A!==2&&prevA===2)$('alMsg').textContent='';
+ prevA=s.A;showAlarm(s.A===2&&Date.now()>alHideUntil);
+ if(cfg.role==='caregiver'&&cfg.src==='ble'){$('dV').textContent=linked?s.R+' dBm':'No link';$('dR').textContent=linked?'Measured by the seat':'Phone not connected to the seat';$('dZ').textContent=s.N?'Near the car':'Away from the car';$('dZ').style.color=s.N?COL.ok:COL.warn}
+ // monitor distance view
+ if(cfg.role==='monitor'){const fresh=peerDist!==null&&Date.now()-peerAt<5000;
+   $('mV').textContent=!fresh?'--':peerDist.d===null?'Out of range':peerDist.u==='m'?peerDist.d.toFixed(1)+' m':peerDist.d+' dBm';
+   $('mR').textContent=fresh?'From the caregiver’s phone, live':'Waiting for the caregiver’s phone';
+   $('mZ').textContent=s.S===1||s.A?(s.N?'Near the car':'Away from the car'):'';$('mZ').style.color=s.N?COL.ok:COL.warn}
+}
+function showAlarm(on){$('alarm').classList.toggle('on',on);beep(on&&(Math.floor(Date.now()/500)%2===0));
+ if(on&&navigator.vibrate&&Math.floor(Date.now()/1000)%2===0){try{navigator.vibrate(400)}catch(e){}}}
+setInterval(()=>{render()},500);
+
+/* ---------- settings ---------- */
+function seg(id,val){[...$(id).children].forEach(b=>b.classList.toggle('on',b.dataset.v===val))}
+let draft={};
+function openSet(){draft={role:cfg.role,src:cfg.src};seg('roleSeg',draft.role);seg('srcSeg',draft.src);$('code').value=cfg.code;$('thr').value=cfg.thr;$('near').value=cfg.near;$('sheet').classList.add('on')}
+$('roleSeg').onclick=e=>{const v=e.target.dataset.v;if(v){draft.role=v;seg('roleSeg',v)}};
+$('srcSeg').onclick=e=>{const v=e.target.dataset.v;if(v){draft.src=v;seg('srcSeg',v)}};
+$('setBtn').onclick=openSet;$('setClose').onclick=()=>$('sheet').classList.remove('on');
+$('sheet').onclick=e=>{if(e.target.id==='sheet')$('sheet').classList.remove('on')};
+$('setSave').onclick=()=>{ensureAudio();const code=$('code').value.trim()||'sg-ain-7k3q',codeChanged=code!==cfg.code;
+ const thr=Math.min(20,Math.max(0.5,+$('thr').value||2.5)),near=Math.min(-40,Math.max(-100,Math.round(+$('near').value||-66)));
+ const thrCh=thr!==cfg.thr,nearCh=near!==cfg.near;Object.assign(cfg,draft,{code,thr,near});save();$('sheet').classList.remove('on');applyRole();
+ if(codeChanged){st=null;connect()}else if(cfg.role==='caregiver')claim();
+ if(thrCh)sendCmd('THR='+thr);if(nearCh)sendCmd('RSSI='+near);drawDist();toast('Settings saved')};
+function applyRole(){document.body.classList.toggle('is-monitor',cfg.role==='monitor');document.body.classList.toggle('src-ble',cfg.src==='ble')}
+
+/* ---------- start ---------- */
+document.addEventListener('pointerdown',()=>{ensureAudio();if(ac&&ac.state==='suspended')ac.resume()},{once:true});
+applyRole();drawSound();drawDist();render();connect();
+</script>
+</body>
+</html>
