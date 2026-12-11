@@ -243,7 +243,7 @@ footer{max-width:1280px;margin:0 auto;padding:0 max(3vw,12px) 40px;color:var(--m
 .role button{flex:1;border:0;background:none;font:700 13px "Nunito Sans",sans-serif;color:var(--mute);padding:8px 6px;border-radius:999px;cursor:pointer;transition:background .2s,color .2s}
 .role button.on{background:var(--navy);color:#fff;box-shadow:0 6px 14px -8px rgba(38,49,143,.8)}
 #wkRoleN{margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--card2)}
-@media(max-width:600px){body.vphone .heroin{display:none}body.vphone header{padding-bottom:0}nav.top{margin-top:12px}}
+@media(max-width:600px){.alarm{position:fixed;border-radius:0;z-index:60}body.vphone .heroin{display:none}body.vphone header{padding-bottom:0}nav.top{margin-top:12px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.split .c,.built,.livechip,.hero-art{opacity:1;transform:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
