@@ -1,0 +1,1737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Infant Car Seat Monitor</title>
+<meta name="claude:search" content="A web app and ESP32-C3 simulator for a smart infant car seat. It shows a virtual circuit with a load cell, HX711, buckle switch, buzzer, LED and reset button, and a phone app that reads BLE RSSI to tell whether the caregiver is near. The app shows the seat state, the away countdown and alarms, and includes a user manual and firmware.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap" rel="stylesheet">
+<style>
+/*
+SUBJECT: a car seat monitor for parents, styled like a calm travel app (dusk sky, periwinkle hills, peach markers).
+ONE BOLD THING: the illustrated "trip card". A dusk landscape with the live RSSI line drawn across it like a route.
+PALETTE: mist #EEF0FB, ink navy #1B2160, frame indigo #26318F, periwinkle #6F7CF2, lilac #9AA5FF, peach #FF8B6E.
+TYPE: Sora for display, Nunito Sans for text.
+*/
+:root{color-scheme:light;
+--bg:#EEF0FB;--card:#FFFFFF;--card2:#F5F6FE;--ink:#1B2160;--mute:#676D9C;--line:rgba(38,49,143,.12);--fab:#F3F4FD;
+--navy:#26318F;--peri:#6F7CF2;--peri2:#9AA5FF;--peach:#FF8B6E;--blush:#FFE1D8;
+--brand:#5D6BE3;--brand2:#9AA5FF;
+--safe:#139C74;--safe-bg:#E3F6EF;--warn:#D07D0A;--warn-bg:#FFF2DE;--bad:#E1445A;--bad-bg:#FDE6E9;
+--info:#2F7FD6;--info-bg:#E3EFFC;--off:#8A90B8;
+--live:var(--off);--ease:cubic-bezier(.2,.8,.2,1);
+--shadow:0 18px 40px -22px rgba(38,49,143,.45),0 2px 6px -2px rgba(38,49,143,.12)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Nunito Sans",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:-10vmax;z-index:-1;pointer-events:none;
+ background:radial-gradient(40vmax 30vmax at 8% 0%,rgba(154,165,255,.45),transparent 70%),radial-gradient(34vmax 26vmax at 100% 10%,rgba(255,196,178,.5),transparent 70%),radial-gradient(40vmax 30vmax at 70% 100%,rgba(173,183,255,.35),transparent 70%)}
+h1,h2,h3{font-family:Sora,"Nunito Sans",sans-serif;line-height:1.12;margin:0;text-wrap:balance;letter-spacing:-.02em}
+h1{font-size:clamp(34px,5.2vw,62px);font-weight:700;letter-spacing:-.035em}
+h2{font-size:22px;font-weight:700}h3{font-size:17px;font-weight:700}
+::selection{background:rgba(111,124,242,.25)}
+
+/* ---------- hero ---------- */
+header{padding:18px max(4vw,16px) 0;position:relative}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;max-width:1280px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px;font:700 18px Sora,sans-serif;color:var(--navy)}
+.brand svg{width:32px;height:32px}
+.who{display:flex;align-items:center;gap:10px}
+.avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:700 15px Sora;color:#fff;background:linear-gradient(135deg,var(--peach),#FFB199);box-shadow:0 6px 14px -6px rgba(255,139,110,.8)}
+.heroin{max-width:1280px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:36px;align-items:center;padding:34px 0 10px}
+@media(max-width:860px){.heroin{grid-template-columns:minmax(0,1fr);padding-top:18px}}
+.split .w{display:inline-block;white-space:nowrap}
+.split .c{display:inline-block;opacity:0;transform:translateY(.5em);animation:rise .7s var(--ease) forwards;animation-delay:calc(var(--i)*24ms + 120ms)}
+@keyframes rise{to{opacity:1;transform:none}}
+.split{color:var(--navy)}
+.type{font-size:clamp(17px,1.6vw,20px);color:var(--mute);margin:16px 0 0;min-height:1.6em;max-width:44ch}
+.type .cur{display:inline-block;width:2px;height:1.05em;background:var(--peach);vertical-align:-.15em;margin-left:2px;animation:cur 1s steps(2) infinite}
+@keyframes cur{50%{opacity:0}}
+.built{margin:16px 0 0;font-size:15px;color:var(--mute);max-width:52ch;opacity:0;animation:fade .8s ease 1.2s forwards}
+@keyframes fade{to{opacity:1}}
+.livechip{display:inline-flex;align-items:center;gap:10px;margin-top:22px;padding:9px 16px 9px 12px;border-radius:999px;background:#fff;box-shadow:var(--shadow);font-size:14px;font-weight:700;opacity:0;animation:fade .8s ease 1.5s forwards}
+.livechip i{width:10px;height:10px;border-radius:50%;background:var(--live);animation:ping 2.4s ease-out infinite;transition:background .4s}
+@keyframes ping{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--live) 55%,transparent)}100%{box-shadow:0 0 0 12px transparent}}
+.hero-art{width:100%;opacity:0;animation:fade 1s ease .4s forwards;border-radius:34px;overflow:hidden;box-shadow:0 40px 70px -40px rgba(38,49,143,.7);position:relative}
+.hero-art svg{width:100%;height:auto;display:block}
+.hero-art .float{animation:float 6s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-6px)}}
+.hero-art .shell{fill:url(#gShell);stroke:color-mix(in srgb,var(--live) 75%,#fff);stroke-width:3;transition:stroke .6s}
+.hero-art .baby{transition:opacity .6s var(--ease),transform .6s var(--ease);transform-origin:220px 190px}
+.hero-art .strap{transition:opacity .5s ease,stroke-dashoffset .8s var(--ease);stroke-dasharray:160;stroke-dashoffset:0}
+:root[data-seat="0"] .hero-art .baby,:root[data-seat="3"] .hero-art .baby{opacity:0;transform:translateY(-14px) scale(.96)}
+:root[data-seat="0"] .hero-art .strap,:root[data-seat="2"] .hero-art .strap{opacity:.2;stroke-dashoffset:160}
+.hero-art .ring{fill:none;stroke:#fff;stroke-width:3.5;stroke-linecap:round;opacity:.25}
+:root[data-link="1"] .hero-art .ring{animation:ring 1.8s ease-out infinite}
+.hero-art .ring:nth-of-type(2){animation-delay:.3s!important}.hero-art .ring:nth-of-type(3){animation-delay:.6s!important}
+@keyframes ring{0%{opacity:.15}30%{opacity:1}100%{opacity:.15}}
+.hero-art .zz{font:700 16px Sora;fill:#fff;animation:zz 3.6s ease-in-out infinite}
+@keyframes zz{0%{opacity:0;transform:translate(0,6px)}40%{opacity:1}100%{opacity:0;transform:translate(10px,-18px)}}
+:root[data-alarm="1"] .hero-art .shell{animation:alarmglow .8s steps(2) infinite}
+@keyframes alarmglow{50%{stroke:var(--bad)}}
+.phonelet{fill:var(--navy);stroke:#fff;stroke-width:2}
+.phonelet-scr{fill:var(--live);transition:fill .6s}
+.cloud{fill:#fff;opacity:.55;animation:cloud 30s linear infinite}
+@keyframes cloud{to{transform:translateX(60px)}}
+.hero-cap{position:absolute;left:20px;bottom:18px;color:#fff;font:700 15px Sora;text-shadow:0 2px 10px rgba(20,24,80,.5)}
+
+/* ---------- nav and mode switch ---------- */
+nav.top{display:flex;gap:6px;max-width:1280px;margin:22px auto 0;overflow-x:auto;scrollbar-width:none;padding:6px;background:rgba(255,255,255,.7);border-radius:20px;backdrop-filter:blur(10px);box-shadow:var(--shadow)}
+nav.top a{flex:none;color:var(--mute);text-decoration:none;padding:10px 16px;font-weight:700;font-size:15px;border-radius:14px;transition:color .25s,background .25s}
+nav.top a:hover{color:var(--ink)}
+nav.top a.on{color:#fff;background:var(--navy)}
+.mode{display:flex;background:rgba(255,255,255,.75);border-radius:999px;padding:4px;box-shadow:var(--shadow)}
+.mode button{border:0;background:none;color:var(--mute);font:700 14px "Nunito Sans";padding:8px 14px;border-radius:999px;cursor:pointer;min-height:38px;transition:background .3s,color .3s}
+.mode button:hover{color:var(--ink)}
+.mode button.on{background:var(--peri);color:#fff}
+@media(max-width:600px){.mode{width:100%}.mode button{flex:1;padding:8px 4px;font-size:13px;white-space:nowrap}}
+
+/* ---------- layout ---------- */
+main{max-width:1280px;margin:0 auto;padding:26px max(3vw,12px) 64px}
+.view{display:none}.view.on{display:block;animation:viewin .5s var(--ease)}
+@keyframes viewin{from{opacity:0;transform:translateY(8px)}}
+.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:26px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border-radius:28px;padding:24px;box-shadow:var(--shadow)}
+.sub{color:var(--mute);font-size:14px;margin:6px 0 0}
+.fig{position:relative;aspect-ratio:760/470;margin-top:14px;border-radius:22px;background:radial-gradient(120% 90% at 50% 30%,#3442A8,#1D2678);overflow:hidden;--mute:#B9C0F2}
+.fig::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.13) 1px,transparent 1px);background-size:18px 18px;pointer-events:none}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;color:#EEF0FF}
+svg text{font-family:"Nunito Sans",sans-serif}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:18px}
+.ctl label,.set label,.fld label{display:block;font-size:14px;font-weight:700;margin-bottom:6px}
+.ctl .v{float:right;font-variant-numeric:tabular-nums;color:var(--brand);font-weight:700}
+input[type=range]{width:100%;height:32px;accent-color:var(--peri)}
+input:not([type=range]),select{font:16px "Nunito Sans";padding:10px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--fab);color:var(--ink);width:100%;min-height:46px;transition:border-color .2s,background .2s}
+input:not([type=range]):focus,select:focus{border-color:var(--peri);background:#fff;outline:none}
+.btn{font:700 15px "Nunito Sans";border:0;border-radius:16px;padding:12px 18px;min-height:46px;cursor:pointer;background:var(--navy);color:#fff;transition:transform .15s var(--ease),filter .2s,background .2s}
+.btn:hover{filter:brightness(1.12)}.btn:active{transform:scale(.97)}
+.btn.ghost{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn.ghost:hover{box-shadow:inset 0 0 0 1.5px var(--peri)}
+.btn.red{background:var(--bad);color:#fff}.btn.peach{background:var(--peach);color:#fff}
+.btn.link{background:none;color:var(--brand);padding:6px 4px;min-height:0}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+:focus-visible{outline:2.5px solid var(--peri);outline-offset:3px}
+.tog{display:flex;gap:8px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;font-size:13px;font-weight:700;background:#E7E9FF;color:var(--brand);white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--off);flex:none;transition:background .4s}
+
+/* ---------- phone ---------- */
+.phone{max-width:400px;margin:0 auto;background:var(--navy);border-radius:52px;padding:11px;box-shadow:0 50px 80px -40px rgba(38,49,143,.8),inset 0 0 0 2px rgba(255,255,255,.12);position:relative}
+.phone::before{content:"";position:absolute;top:21px;left:50%;width:104px;height:28px;margin-left:-52px;border-radius:20px;background:var(--navy);z-index:6}
+.screen{background:linear-gradient(180deg,#F7F8FF,#EEF0FB);border-radius:42px;overflow:hidden;position:relative;height:780px;display:flex;flex-direction:column}
+.sbar{display:flex;justify-content:space-between;padding:16px 30px 0;font:700 14px Sora;color:var(--ink);height:44px;flex:none}
+.sbar svg{height:12px}
+.apbar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 20px 0;flex:none}
+.apbar small{display:block;color:var(--mute);font-size:13px;font-weight:600}
+.apbar b{font:700 21px Sora;letter-spacing:-.02em}
+.pgs{flex:1;overflow-y:auto;overflow-x:hidden;padding-bottom:18px;scrollbar-width:thin}
+.pg{display:none}.pg.on{display:block;animation:viewin .4s var(--ease)}
+.pg h3{margin:16px 20px 0}
+.tabbar{flex:none;display:grid;grid-template-columns:repeat(4,1fr);margin:0 12px 12px;padding:8px;background:#fff;border-radius:24px;box-shadow:var(--shadow)}
+.tabbar button{border:0;background:none;color:var(--mute);font:700 11px "Nunito Sans";display:grid;justify-items:center;gap:3px;padding:6px 0;border-radius:16px;cursor:pointer;min-height:48px;transition:color .2s,background .2s}
+.tabbar svg{width:22px;height:22px}
+.tabbar button.on{color:var(--navy);background:#E9EBFF}
+.conn{display:flex;align-items:center;gap:12px;margin:12px 16px 0;padding:12px 14px;border-radius:20px;background:#fff;box-shadow:var(--shadow);font-size:14px}
+/* trip card */
+.trip{margin:14px 16px 0;border-radius:28px;position:relative;overflow:hidden;color:#fff;box-shadow:0 24px 40px -24px rgba(38,49,143,.8);aspect-ratio:368/250}
+.trip svg.scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+.trip .tcap{position:absolute;left:16px;right:16px;bottom:14px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.trip h2{font-size:19px;text-shadow:0 2px 12px rgba(20,24,80,.55)}
+.trip p{margin:2px 0 0;font-size:13px;opacity:.95;text-shadow:0 1px 8px rgba(20,24,80,.6)}
+.trip .ic{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--sc,var(--off));color:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.35)}
+.trip .ic svg{width:22px;height:22px}
+.trip .rchip{position:absolute;top:14px;left:16px;font:700 12px "Nunito Sans";background:rgba(255,255,255,.85);color:var(--navy);padding:4px 10px;border-radius:999px}
+.s0{--sc:var(--off)}.s1{--sc:var(--safe)}.s2{--sc:var(--warn)}.s3{--sc:var(--info)}
+.trip.swap .ic{animation:pop .6s var(--ease)}.trip.swap h2{animation:blurin .6s var(--ease)}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.1)}100%{transform:none;opacity:1}}
+@keyframes blurin{from{opacity:0;filter:blur(6px);transform:translateX(10px)}}
+.rline{fill:none;stroke:var(--peach);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 16px 0}
+.tile{background:#fff;border-radius:22px;padding:14px 16px;box-shadow:var(--shadow)}
+.tile small{display:block;color:var(--mute);font-size:13px;font-weight:600}
+.tile b{font:700 22px Sora;font-variant-numeric:tabular-nums;letter-spacing:-.02em;transition:color .4s}
+.meter{height:6px;border-radius:9px;background:#E7E9FB;margin-top:10px;position:relative;overflow:hidden}
+.meter i{position:absolute;inset:0 auto 0 0;background:var(--peri);border-radius:9px;transition:width .6s var(--ease),background .4s}
+.meter u{position:absolute;top:0;bottom:0;width:2px;background:var(--ink)}
+.glass{margin:10px 16px 0;border-radius:22px;padding:14px 16px;color:#fff;background:linear-gradient(135deg,#8390F7,#5C69DF);box-shadow:0 18px 30px -20px rgba(70,80,210,.9);display:flex;align-items:center;gap:14px}
+.glass.deep{background:linear-gradient(135deg,#5C69DF,#3A46B8)}
+.glass small{display:block;font-size:12.5px;opacity:.85;font-weight:600}
+.glass b{font:700 20px Sora;font-variant-numeric:tabular-nums}
+.glass .meter{background:rgba(255,255,255,.25)}.glass .meter u{background:#fff}
+.glass .bub{width:42px;height:42px;border-radius:50%;flex:none;display:grid;place-items:center;background:rgba(255,255,255,.2)}
+#ring{transition:stroke-dashoffset 1s linear,stroke .4s;stroke-linecap:round}
+.acts{display:flex;gap:8px;margin:14px 16px 0;flex-wrap:wrap}.acts .btn{flex:1}
+.msg{margin:8px 18px 0;font-size:14px;min-height:20px}
+.log{margin:10px 16px 0;font-size:14px}
+.log div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding:10px 12px;margin-bottom:8px;background:#fff;border-radius:16px;box-shadow:0 6px 16px -12px rgba(38,49,143,.5)}
+.log div:first-child{animation:blurin .5s var(--ease)}
+.log span{color:var(--brand);font-variant-numeric:tabular-nums;font-weight:700;font-size:12.5px;padding-top:1px}
+.evl{margin:10px 16px 0}
+.ev{display:flex;gap:12px;align-items:center;background:#fff;border-radius:18px;padding:12px 14px;margin-bottom:8px;box-shadow:0 6px 16px -12px rgba(38,49,143,.5);font-size:14px}
+.ev i{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;font-style:normal;color:#fff}
+.ev small{display:block;color:var(--mute);font-size:12.5px}
+.empty{margin:10px 16px 0;padding:18px;border-radius:18px;background:#fff;color:var(--mute);font-size:14px;text-align:center}
+.alarm{position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 30%,#FF7E8C,#D12C47);color:#fff;display:none;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:28px;gap:14px;z-index:9}
+.alarm::before{content:"";position:absolute;inset:0;background:#A3152F;animation:fl 1s steps(2) infinite}
+.alarm>*{position:relative}
+.alarm.on{display:flex}.alarm h2{font-size:30px}.alarm p{margin:0;max-width:300px}
+.alarm svg{animation:shake .5s ease-in-out infinite}
+@keyframes shake{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+.alarm .btn{background:#fff;color:#C21E37;width:100%;max-width:280px}
+@keyframes fl{50%{opacity:0}}
+.wave{animation:wv 1.2s infinite}@keyframes wv{0%{opacity:.9}100%{opacity:0}}
+.blink{animation:bl .6s steps(2) infinite}@keyframes bl{50%{opacity:.15}}
+.set{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 16px 0}
+.panel{margin:10px 16px 0;background:#fff;border-radius:22px;padding:14px 16px;box-shadow:var(--shadow)}
+.note{font-size:13px;color:var(--mute)}
+.warnbox{background:var(--warn-bg);border-radius:16px;padding:10px 12px;font-size:14px;margin:10px 16px 0}
+.prof{display:flex;align-items:center;gap:12px}
+/* results */
+.rng{display:flex;gap:6px;margin:12px 16px 0;padding:4px;background:#fff;border-radius:16px;box-shadow:var(--shadow)}
+.rng button{flex:1;border:0;background:none;font:700 13px "Nunito Sans";color:var(--mute);padding:8px 0;border-radius:12px;cursor:pointer;min-height:38px}
+.rng button.on{background:var(--peri);color:#fff}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 16px 0}
+.stats .tile b{font-size:20px}
+.chart{margin:10px 16px 0;background:#fff;border-radius:22px;padding:14px 14px 10px;box-shadow:var(--shadow);position:relative}
+.chart h4{margin:0;font:700 14px Sora;letter-spacing:-.01em}
+.chart .cs{font-size:12px;color:var(--mute);margin:2px 0 4px}
+.chart svg{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y}
+.chart .ax{font-size:10px;fill:var(--mute)}
+.chart .grid line{stroke:#E8EAF7;stroke-width:1}
+.chart .thr{stroke:var(--peach);stroke-width:1.5;stroke-dasharray:4 4}
+.chart .thrl{font-size:10px;fill:#B2563F;font-weight:700}
+.chart .ln{fill:none;stroke:var(--brand);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.chart .ar{fill:url(#gArea)}
+.chart .xh{stroke:var(--ink);stroke-width:1;opacity:.35}
+.tip{position:absolute;pointer-events:none;background:var(--navy);color:#fff;font-size:12px;font-weight:700;padding:5px 9px;border-radius:10px;white-space:nowrap;transform:translate(-50%,-115%);display:none;z-index:3}
+.lg{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px;font-size:12px;color:var(--mute);font-weight:600}
+.lg span{display:inline-flex;align-items:center;gap:5px}.lg i{width:10px;height:10px;border-radius:3px}
+.tbl{margin:8px 0 0;font-size:12px}
+.tbl summary{cursor:pointer;color:var(--brand);font-weight:700}
+.tbl table{width:100%;border-collapse:collapse;margin-top:6px}.tbl td,.tbl th{padding:3px 4px;border-bottom:1px solid var(--line);text-align:left}
+/* sign in */
+#auth{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:linear-gradient(160deg,#E4E7FF,#F7EEF6 60%,#FFE6DC);overflow:auto}
+#auth[hidden]{display:none}
+.acard{width:100%;max-width:400px;background:#fff;border-radius:34px;overflow:hidden;box-shadow:0 40px 80px -40px rgba(38,49,143,.7);animation:viewin .6s var(--ease)}
+.acard .art{aspect-ratio:400/190;display:block;width:100%}
+.acard form{padding:22px 24px 26px;display:grid;gap:14px}
+.acard h2{font-size:24px}
+.acard .pin{letter-spacing:.5em;font:700 22px Sora;text-align:center}
+.aerr{color:var(--bad);font-size:14px;font-weight:700;min-height:20px;margin:0}
+.doc{max-width:860px}.doc h2{margin:40px 0 12px}.doc h3{margin:24px 0 6px}.doc p,.doc li{max-width:72ch}
+.doc a{color:var(--brand)}
+.doc table{border-collapse:collapse;width:100%;font-size:15px;margin:12px 0}.doc th,.doc td{border-bottom:1px solid var(--line);padding:10px 8px;text-align:left;vertical-align:top}
+.doc th{font-weight:700;color:var(--brand)}
+#v-manual{background:#fff;border-radius:28px;padding:8px 28px 28px;box-shadow:var(--shadow)}
+.scroll{overflow-x:auto}
+pre{overflow-x:auto;background:#1D2678;color:#E3E7FF;border-radius:20px;padding:18px;font:13px/1.55 ui-monospace,Menlo,Consolas,monospace;max-height:640px}
+code{overflow-wrap:anywhere}
+footer{max-width:1280px;margin:0 auto;padding:0 max(3vw,12px) 40px;color:var(--mute);font-size:13px}
+@media(max-width:600px){
+ .phone{padding:0;background:none;box-shadow:none;border-radius:0}.phone::before{display:none}
+ .screen{border-radius:28px;height:auto;min-height:86vh;box-shadow:var(--shadow)}.sbar{display:none}
+ .pgs{overflow:visible}.tabbar{position:sticky;bottom:10px;z-index:8}
+ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;margin-inline-start:-8em;width:7.5em;font-weight:700}
+ #v-manual{padding:4px 16px 20px}}
+/* ---- polish v2.1 (11 Dec 2026) ---- */
+.trip::after{content:"";position:absolute;left:0;right:0;bottom:0;height:58%;background:linear-gradient(180deg,rgba(20,24,80,0),rgba(20,24,80,.5));pointer-events:none}
+.trip .tcap,.trip .rchip{z-index:1}.trip .tcap>div{min-width:0}
+.trip h2{font-size:clamp(16px,4.8vw,19px);line-height:1.2;overflow-wrap:anywhere}
+.role{display:flex;gap:4px;margin-top:12px;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:4px}
+.role button{flex:1;border:0;background:none;font:700 13px "Nunito Sans",sans-serif;color:var(--mute);padding:8px 6px;border-radius:999px;cursor:pointer;transition:background .2s,color .2s}
+.role button.on{background:var(--navy);color:#fff;box-shadow:0 6px 14px -8px rgba(38,49,143,.8)}
+#wkRoleN{margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--card2)}
+@media(max-width:600px){body.vphone .heroin{display:none}body.vphone header{padding-bottom:0}nav.top{margin-top:12px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.split .c,.built,.livechip,.hero-art{opacity:1;transform:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFCDBD"/><stop offset=".45" stop-color="#E6C9F0"/><stop offset="1" stop-color="#AEB6FF"/></linearGradient>
+    <linearGradient id="gH1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B9C0FF"/><stop offset="1" stop-color="#9AA5FF"/></linearGradient>
+    <linearGradient id="gH2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7E8BF2"/><stop offset="1" stop-color="#5D6BE3"/></linearGradient>
+    <linearGradient id="gH3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4451C4"/><stop offset="1" stop-color="#2C3797"/></linearGradient>
+    <linearGradient id="gShell" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3A47B8"/><stop offset="1" stop-color="#232D86"/></linearGradient>
+    <linearGradient id="gBaby" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE7D6"/><stop offset="1" stop-color="#F7C9AB"/></linearGradient>
+    <linearGradient id="gBlanket" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFB8A3"/><stop offset="1" stop-color="#FF8B6E"/></linearGradient>
+    <linearGradient id="gArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6F7CF2" stop-opacity=".22"/><stop offset="1" stop-color="#6F7CF2" stop-opacity="0"/></linearGradient>
+    <symbol id="scn" viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice">
+      <rect width="400" height="250" fill="url(#gSky)"/>
+      <circle cx="300" cy="78" r="30" fill="#FFF1E6" opacity=".9"/>
+      <g class="cloud"><ellipse cx="80" cy="52" rx="34" ry="9"/><ellipse cx="100" cy="46" rx="20" ry="9"/></g>
+      <g class="cloud" style="animation-duration:44s"><ellipse cx="220" cy="34" rx="26" ry="7"/></g>
+      <path d="M0 150 L60 92 L104 128 L170 64 L232 132 L282 96 L344 140 L400 104 V250 H0 Z" fill="url(#gH1)"/>
+      <path d="M170 64 L186 80 L176 78 L168 86 L160 76 Z M60 92 L72 104 L62 102 Z" fill="#fff" opacity=".7"/>
+      <path d="M0 184 L70 130 L130 172 L210 118 L290 176 L346 146 L400 170 V250 H0 Z" fill="url(#gH2)"/>
+      <g fill="#2C3797">
+        <path d="M30 196 l10 -30 10 30z M44 200 l8 -24 8 24z M318 190 l11 -34 11 34z M336 196 l8 -24 8 24z M360 194 l9 -28 9 28z"/>
+      </g>
+      <path d="M0 214 Q100 186 200 204 T400 196 V250 H0 Z" fill="url(#gH3)"/>
+      <path d="M150 250 C190 226 236 222 214 206 C196 194 262 190 300 196" fill="none" stroke="#C9CEFF" stroke-width="7" stroke-linecap="round" opacity=".8"/>
+    </symbol>
+    <symbol id="icHome" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-5H9v5H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="icChart" viewBox="0 0 24 24"><path d="M4 19h16M6 15l4-5 3 3 5-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="icBell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="icGear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<div id="auth" hidden>
+  <div class="acard">
+    <svg class="art" viewBox="0 0 400 190" aria-hidden="true"><use href="#scn" width="400" height="250" y="-40"/>
+      <g transform="translate(176 88)"><path d="M14 0 3 4v8c0 7 4.7 11.6 11 14 6.3-2.4 11-7 11-14V4z" fill="#fff"/><path d="M9 13l3.4 3.4L19 10" fill="none" stroke="#26318F" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g>
+    </svg>
+    <form id="aForm" autocomplete="off">
+      <div><h2 id="aH">Create your profile</h2><p class="note" id="aSub" style="margin:4px 0 0">Your name and PIN are saved on this phone only.</p></div>
+      <div class="fld" id="aNameF"><label for="aName">Your name</label><input id="aName" maxlength="24" placeholder="e.g. Ain"></div>
+      <div class="fld"><label for="aPin">4-digit PIN</label><input id="aPin" class="pin" inputmode="numeric" pattern="[0-9]*" maxlength="4" type="password" placeholder="••••"></div>
+      <div class="fld" id="aPin2F"><label for="aPin2">Type the PIN again</label><input id="aPin2" class="pin" inputmode="numeric" pattern="[0-9]*" maxlength="4" type="password" placeholder="••••"></div>
+      <p class="aerr" id="aErr" role="alert"></p>
+      <button class="btn" type="submit" id="aGo">Create profile</button>
+      <button class="btn link" type="button" id="aForgot" hidden>Forgot PIN? Remove this profile</button>
+    </form>
+  </div>
+</div>
+
+<header>
+  <div class="bar">
+    <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 5 7v8c0 7 4.7 11.6 11 14 6.3-2.4 11-7 11-14V7L16 3z" fill="#26318F"/><path d="M11 16.5l3.4 3.4L21 13" fill="none" stroke="#FF8B6E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>SeatGuard</div>
+    <div class="mode" role="group" aria-label="Mode"><button id="mSim" class="on">Simulation</button><button id="mWk">Wokwi (online)</button><button id="mBle">Real BLE (ESP32)</button></div>
+  </div>
+  <div class="heroin">
+    <div>
+      <h1 class="split" aria-label="Smart Infant Car Seat Monitor">Smart Infant Car Seat Monitor</h1>
+      <p class="type" id="typeLine" data-text="Knows when your baby is buckled in, and warns you when you walk away."></p>
+      <p class="built">An ESP32-C3 reads a load cell and the buckle switch, then checks how close your phone is over Bluetooth. Stay away too long and the buzzer, the LED and your phone all alert you.</p>
+      <div class="livechip"><i></i><span id="liveTxt">Seat empty</span></div>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <svg viewBox="0 0 560 360">
+        <use href="#scn" width="560" height="360"/>
+        <path d="M300 250 C360 200 380 170 440 150" fill="none" stroke="#FF8B6E" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round"/>
+        <circle cx="300" cy="250" r="9" fill="#FF8B6E" stroke="#fff" stroke-width="3"/>
+        <g transform="translate(70 100) scale(.92)" class="float">
+          <path d="M110 128 Q200 -6 300 196" fill="none" stroke="#C9CEFF" stroke-width="12" stroke-linecap="round" opacity=".9"/>
+          <path class="shell" d="M96 92 Q92 70 112 66 Q136 62 142 88 L160 186 Q165 210 192 212 L294 212 Q318 212 312 236 Q306 256 280 256 L178 256 Q124 256 114 206 Z"/>
+          <rect x="150" y="258" width="164" height="16" rx="8" fill="#1D2678"/>
+          <g class="baby">
+            <ellipse cx="232" cy="196" rx="58" ry="22" fill="url(#gBlanket)"/>
+            <circle cx="170" cy="160" r="27" fill="url(#gBaby)"/>
+            <path d="M152 146 Q170 128 190 144" fill="none" stroke="#E9B08E" stroke-width="5" stroke-linecap="round"/>
+            <path d="M160 162 q5 4 10 0 M176 162 q5 4 10 0" fill="none" stroke="#7A4E3A" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="160" cy="170" r="4" fill="#FFB3A3" opacity=".8"/><circle cx="186" cy="170" r="4" fill="#FFB3A3" opacity=".8"/>
+            <text class="zz" x="196" y="128">z</text>
+          </g>
+          <path class="strap" d="M178 182 Q232 214 286 184" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+          <rect class="strap" x="224" y="194" width="18" height="14" rx="4" fill="#FF8B6E" stroke="#fff" stroke-width="2.5"/>
+        </g>
+        <path class="ring" d="M462 116 q14 20 0 40"/>
+        <path class="ring" d="M476 106 q22 30 0 60"/>
+        <path class="ring" d="M490 96 q30 40 0 80"/>
+        <rect class="phonelet" x="420" y="104" width="40" height="70" rx="10"/>
+        <rect class="phonelet-scr" x="426" y="113" width="28" height="50" rx="5"/>
+      </svg>
+    </div>
+  </div>
+  <nav class="top"><a href="#simulator" data-v="simulator">Simulator</a><a href="#phone" data-v="phone">Phone app</a><a href="#results" data-v="results">Results</a><a href="#manual" data-v="manual">User manual</a><a href="#firmware" data-v="firmware">ESP32 code</a></nav>
+</header>
+<main>
+<section class="view" id="v-simulator">
+  <div class="grid">
+    <div class="card">
+      <h2>ESP32-C3 circuit (virtual)</h2>
+      <p class="sub">Click the buckle switch or the reset button on the drawing. Use the sliders for weight and the caregiver's distance.</p>
+      <div class="fig"><svg id="circ" viewBox="0 0 760 470" role="img" aria-label="Wiring diagram of the ESP32-C3 with load cell, HX711, buckle switch, buzzer, LED and reset button"></svg></div>
+      <div class="ctl">
+        <div><label for="wIn">Weight on seat <span class="v" id="wV"></span></label><input type="range" id="wIn" min="0" max="20" step="0.1" value="0"></div>
+        <div><label for="dIn">Caregiver phone distance <span class="v" id="dV"></span></label><input type="range" id="dIn" min="0.3" max="15" step="0.1" value="1"></div>
+        <div><label for="spd">Simulation speed</label><select id="spd"><option value="1">1× real time (30 min = 30 min)</option><option value="30" selected>30× (30 min = 1 min)</option><option value="120">120× (30 min = 15 s)</option></select></div>
+        <div><label>Quick scenarios</label><div class="tog"><button class="btn ghost" id="scA">Place baby</button><button class="btn ghost" id="scB">Walk away</button><button class="btn ghost" id="scC">Return + remove baby</button></div></div>
+      </div>
+      <p class="note" style="margin-top:12px">Simulated RSSI = −59 dBm at 1 m − 22·log10(distance) + random noise (σ 3 dB), then filtered. This is a model only. Real RSSI depends on the phone, the car body and the environment, so you must calibrate the threshold on the real hardware.</p>
+      <p class="note">Sim clock: <b id="clk">00:00:00</b> · ESP32 BLE: <b id="bleS">idle</b> · Sound <button class="btn ghost" id="snd" style="min-height:32px;padding:4px 10px">Off</button></p>
+    </div>
+    <div id="phoneSlot"></div>
+  </div>
+</section>
+<section class="view full" id="v-phone"><div id="phoneSlot2"></div></section>
+<section class="view doc" id="v-manual"><h1>User manual</h1>
+<p class="sub">Smart Infant Car Seat Monitoring System with Caregiver Proximity Detection and Automated Alerts · version 2, Dec 2026</p>
+<div class="scroll" style="display:flex;gap:8px;margin:14px 0"><a class="pill" href="#manual" data-j="m1">1 Overview</a><a class="pill" href="#manual" data-j="m2">2 Seat states</a><a class="pill" href="#manual" data-j="m3">3 Alerts and reset</a><a class="pill" href="#manual" data-j="m4">4 Wiring</a><a class="pill" href="#manual" data-j="m5">5 Simulator</a><a class="pill" href="#manual" data-j="m5b">5b Wokwi</a><a class="pill" href="#manual" data-j="m6">6 Real BLE</a><a class="pill" href="#manual" data-j="m7">7 Calibration</a><a class="pill" href="#manual" data-j="m8">8 Limitations</a><a class="pill" href="#manual" data-j="m9">9 Troubleshooting</a></div>
+
+<h2 id="m1">1. What the system does</h2>
+<p>The system checks whether an infant aged 0–2 years is in the car seat, and it warns the caregiver if they walk away and leave the infant behind. It works in two stages.</p>
+<ol>
+<li><b>Infant presence check.</b> A buckle microswitch shows whether the buckle is secured. A 20 kg load cell with an HX711 measures the weight on the seat. The infant counts as present only when <b>both</b> are true.</li>
+<li><b>Caregiver proximity monitoring.</b> When an infant is present, the ESP32-C3 starts Bluetooth Low Energy (BLE) and the caregiver's phone connects to it. The ESP32-C3 reads the signal strength (RSSI) of the phone. If the RSSI stays below the "about 2 m" threshold for 30 minutes, the buzzer sounds, the LED blinks and the phone shows an alarm.</li>
+</ol>
+
+<h2 id="m2">2. Seat states shown in the app</h2>
+<table class="stack"><thead><tr><th>State</th><th>Buckle</th><th>Filtered load</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><b>INFANT PRESENT</b> (green)</td><td>Secured</td><td>≥ threshold</td><td>Monitoring is active. The away timer runs while the caregiver is not near.</td></tr>
+<tr><td><b>INFANT NOT PRESENT</b> (grey)</td><td>Open</td><td>&lt; threshold</td><td>Seat empty. No monitoring.</td></tr>
+<tr><td><b>INFANT NOT SECURED</b> (amber)</td><td>Open</td><td>≥ threshold</td><td>Something or someone is on the seat but the buckle is not fastened.</td></tr>
+<tr><td><b>BUCKLED – NO INFANT</b> (blue)</td><td>Secured</td><td>&lt; threshold</td><td>Buckle fastened on an empty seat. No alarm, which avoids false alarms.</td></tr>
+</tbody></table>
+<p class="note">The default weight threshold is 2.5 kg. You can change it in Settings. A very small newborn near 2.5 kg may read just below the threshold, so check this during calibration.</p>
+
+<h2 id="m3">3. Alerts and reset rules</h2>
+<table class="stack"><thead><tr><th>Situation</th><th>What happens</th></tr></thead><tbody>
+<tr><td>Infant present and caregiver near (RSSI ≥ threshold)</td><td>Normal monitoring. The app shows "Near".</td></tr>
+<tr><td>Infant present and caregiver away (RSSI below threshold, or BLE link lost)</td><td>The 30-minute away timer starts. If the caregiver comes back near, the timer is cancelled.</td></tr>
+<tr><td>Away for 30 minutes</td><td><b>ALARM:</b> buzzer 60 s ON / 30 s OFF (repeating), LED blinking, and a red full-screen alert on the phone with sound and vibration that repeats until reset.</td></tr>
+<tr><td>Caregiver comes back near, opens the buckle and lifts the infant</td><td>Alarm resets automatically. The buzzer, LED and app all return to normal.</td></tr>
+<tr><td>App <b>Reset alarm</b> button</td><td>Accepted only if the buckle is open AND no weight is detected. Otherwise it is refused and the app says why. The phone must be connected, so the caregiver must be within BLE range.</td></tr>
+<tr><td>Manual <b>reset button</b> on the device (GPIO3)</td><td>Same rule: it works only when the buckle is open and no weight is detected.</td></tr>
+</tbody></table>
+<p>If the BLE link is lost, the phone runs its own away timer from the last time the caregiver was near, so the phone can still alert the caregiver while it is out of range.</p>
+
+<h2 id="m4">4. Wiring (ESP32-C3)</h2>
+<table class="stack"><thead><tr><th>Component</th><th>Pin</th><th>ESP32-C3</th><th>Notes</th></tr></thead><tbody>
+<tr><td>HX711</td><td>VCC / GND</td><td>3V3 / GND</td><td>Load cell E+, E−, A+, A− (red, black, white, green) go to the HX711</td></tr>
+<tr><td>HX711</td><td>DT / SCK</td><td>GPIO4 / GPIO5</td><td></td></tr>
+<tr><td>Buckle microswitch</td><td>COM / NO</td><td>GND / GPIO8</td><td>NC not used. INPUT_PULLUP: LOW = secured</td></tr>
+<tr><td>Active buzzer</td><td>+ / −</td><td>GPIO6 / GND</td><td>Use an NPN transistor if the buzzer draws more than about 20 mA</td></tr>
+<tr><td>LED</td><td>Anode via 220 Ω / cathode</td><td>GPIO7 / GND</td><td></td></tr>
+<tr><td>Reset push button</td><td>one leg / other leg</td><td>GPIO3 / GND</td><td>INPUT_PULLUP: LOW = pressed</td></tr>
+</tbody></table>
+<p class="note">These pins are proposed and have not been tested on a board. Check them against your exact ESP32-C3 board pinout. GPIO8 is a strapping pin and drives the onboard LED on some DevKitM-1 boards, so move the buckle to another free GPIO if the board does not boot. ESP32-C3 inputs take 3.3 V only.</p>
+
+<h2 id="m5">5. Using the simulator (no hardware needed)</h2>
+<ol>
+<li>Open the <b>Simulator</b> tab. The virtual circuit is on the left and the caregiver's phone is on the right.</li>
+<li>Choose a speed. At <b>30×</b>, the 30-minute delay takes 1 minute. Press <b>Sound</b> if you want to hear the buzzer and the phone alarm.</li>
+<li>Press <b>Place baby</b>, or set the weight slider and click the buckle switch. The seat becomes INFANT PRESENT, the ESP32 starts BLE (blue waves) and the phone connects.</li>
+<li>Press <b>Walk away</b>, or drag the distance slider past about 2 m. The RSSI falls below the threshold, the caregiver becomes "Away" and the countdown starts. Beyond about 12 m the BLE link is lost, and the phone keeps counting with its own timer.</li>
+<li>When the timer reaches zero, the LED blinks, the buzzer sounds and the phone shows the red alarm.</li>
+<li>Try <b>Reset alarm</b> or the reset button while the baby is still in the seat. It is refused.</li>
+<li>Press <b>Return + remove baby</b>. The alarm clears automatically when the caregiver is near and the seat is empty.</li>
+</ol>
+<p>Also try the other two states. Weight without the buckle gives INFANT NOT SECURED, and the buckle without weight gives BUCKLED – NO INFANT.</p>
+
+<h2 id="m5b">5b. Wokwi online simulation linked to the app</h2>
+<p>Wokwi simulates the real ESP32-C3 code and circuit (load cell + HX711, buckle switch, buzzer, LED and reset button). Wokwi cannot make a Bluetooth link to a phone, so in this simulation the link uses <b>Wi-Fi + MQTT</b> through the free public broker broker.hivemq.com. The app sends a <b>simulated RSSI</b>, worked out from the distance slider, to the ESP32 every second. The ESP32 runs the same logic as the BLE firmware. If no RSSI arrives for 10 s, the link counts as lost, just like a lost BLE connection.</p>
+<ol>
+<li>Go to <b>wokwi.com</b>, then New project, then <b>ESP32-C3</b>. Replace <b>sketch.ino</b> and <b>diagram.json</b> with the files from the <i>wokwi</i> folder. In the Library Manager, add <b>HX711</b> and <b>PubSubClient</b>, or paste libraries.txt.</li>
+<li>Press the green Play button. In the serial monitor, wait for "[MQTT] connected".</li>
+<li>Open <b>nurainfarhana02-ui.github.io/seatguard</b> on the laptop and on the phone. Both open in <b>Wokwi (online)</b> mode and link by themselves when the pairing code matches <code>PAIR_CODE</code> in sketch.ino (otherwise press <b>Link</b>). Choose <b>Caregiver's phone</b> on the phone and <b>Monitor screen</b> on the laptop. Only the caregiver's phone sends the distance; every screen shows the same live state.</li>
+<li>In Wokwi, click the HX711 and set the weight to 4 kg or more, then slide the <b>Buckle</b> switch. The seat becomes INFANT PRESENT, the link starts and the app shows "Connected".</li>
+<li>On the caregiver's phone, drag <b>Caregiver distance</b> past about 2 m. After the demo delay (10 s with <code>FAST_DEMO 1</code>, 1 minute with <code>FAST_DEMO 0</code>), the Wokwi LED blinks, the buzzer sounds and every screen shows the alarm.</li>
+<li>Press the Wokwi <b>RESET</b> button or the app's Reset button. Both are refused while the baby is in the seat. Set the weight to 0, open the buckle and move the distance back under 2 m. The alarm resets automatically.</li>
+</ol>
+<p class="note">Anyone who knows your pairing code can see the messages on the public broker, so do not use personal data. For your own copy, change the code in both the sketch and the app.</p>
+
+<h2 id="m6">6. Real BLE mode (with the ESP32-C3)</h2>
+<ol>
+<li>Install the Arduino IDE, then add the esp32 board package by Espressif <b>3.3.x</b> (do not update to 4.0, its new BLE library does not compile with this code) and the <b>HX711</b> library by bogde. Set Tools, Partition Scheme to <b>Huge APP</b>.</li>
+<li>Open <b>SmartInfantSeat.ino</b> (also in the ESP32 code tab), choose <b>ESP32C3 Dev Module</b> and upload it. Keep the seat empty at power-on so that the load cell is zeroed (tare).</li>
+<li>Open the app in <b>Chrome on an Android phone</b>, <b>Bluefy on an iPhone/iPad</b>, or Chrome/Edge on a laptop. Web Bluetooth only works when the page has its own https:// address, for example on GitHub Pages. It does not work inside a preview frame. On iPhone, Safari and Chrome both use Apple's WebKit engine, so neither supports Web Bluetooth. Install the free <b>Bluefy – Web BLE Browser</b> from the App Store and open the app's link in Bluefy. This has not been tested with this app yet.</li>
+<li>Switch to <b>Real BLE (ESP32)</b>, put an infant (or a test weight) in the seat and fasten the buckle. Then press <b>Connect</b> and choose <b>InfantSeat-C3</b>.</li>
+<li>The ESP32 measures the phone's RSSI and sends the state about once per second. The app shows the same screens as in the simulator.</li>
+</ol>
+<p class="note">The web app gets RSSI from the ESP32, because Chrome does not give a web page the RSSI of a connected device. The ESP32 reads it with ble_gap_conn_rssi() (NimBLE, esp32 core 3.3.x).</p>
+
+<h2 id="m7">7. Calibration</h2>
+<ol>
+<li><b>Load cell factor.</b> Place a known mass, for example 2.000 kg, and adjust <code>calFactor</code> until the reading matches. Record several readings in your logbook.</li>
+<li><b>Weight threshold.</b> Choose it from your test results, below the lightest infant weight you expect to detect. Set it in Settings, which also sends it to the ESP32.</li>
+<li><b>2 m RSSI threshold.</b> Stand 2 m from the seat with the phone where you normally carry it. Wait about 10 s, then press <b>Use current RSSI as the 2 m threshold</b>. Repeat this at different positions and with the car door closed. Use the average and record the spread.</li>
+</ol>
+
+<h2 id="m8">8. Limitations</h2>
+<ul>
+<li>RSSI is <b>not an exact distance</b>. It changes with the phone model, orientation, body blocking, the car body and interference. "2 m" is only an estimated threshold.</li>
+<li>A web page cannot run in the background. If the browser is closed or the phone is locked, the web app's alert may not appear. Keep the app open and the screen on during a test. The buzzer and LED on the device always work.</li>
+<li>The simulator uses a mathematical RSSI model. It shows how the logic works, but it does not prove real BLE performance.</li>
+<li>The firmware compiles in the Arduino IDE (esp32 core 3.3.12, ESP32C3 Dev Module) but has not been tested on a real board yet.</li>
+</ul>
+
+<h2 id="m9">9. Troubleshooting</h2>
+<table class="stack"><thead><tr><th>Problem</th><th>What to check</th></tr></thead><tbody>
+<tr><td>"This browser has no Web Bluetooth"</td><td>Use Chrome on Android, Bluefy on iPhone, or Chrome on a laptop. On Android, turn on Bluetooth and Location.</td></tr>
+<tr><td>InfantSeat-C3 does not appear</td><td>The ESP32 only starts BLE when INFANT PRESENT is detected. Fasten the buckle and add weight first. It disconnects again when the seat is empty and no alarm is active.</td></tr>
+<tr><td>Weight stays at 0 or drifts</td><td>Check the HX711 wiring, power the board with the seat empty, then recalibrate calFactor.</td></tr>
+<tr><td>Caregiver flips between Near and Away</td><td>Lower the threshold by a few dBm. The firmware already filters the RSSI and uses 3 dB hysteresis.</td></tr>
+<tr><td>Reset is refused</td><td>This is by design. Open the buckle and remove the infant so that the load is below the threshold.</td></tr>
+</tbody></table>
+</section>
+<section class="view" id="v-firmware">
+  <h2>ESP32-C3 firmware (Arduino)</h2>
+  <p class="sub">Board: ESP32C3 Dev Module, esp32 core 3.3.x, Partition Scheme Huge APP. Library: HX711 by bogde. It compiles in the Arduino IDE but has not been tested on a real board yet. It uses the same BLE UUIDs and messages as this app.</p>
+  <p><button class="btn" id="cpy">Copy code</button> <span id="cpyMsg" class="note"></span></p>
+  <pre id="fw">/*
+  Smart Infant Car Seat Monitoring System with Caregiver Proximity Detection
+  and Automated Alerts  -  ESP32-C3 BLE FIRMWARE (for the real board)
+  PSM, UTeM (BTech Electrical Engineering Technology, Automation &amp; Robotics)
+
+  Board in Arduino IDE : &quot;ESP32C3 Dev Module&quot; (esp32 core by Espressif, 3.3.x)
+                         Tools &gt; Partition Scheme &gt; &quot;Huge APP (3MB No OTA/1MB SPIFFS)&quot;
+                         (BLE + Wi-Fi + Blynk is about 1.4 MB, too big for the default 1.2 MB)
+                         Do NOT use esp32 core 4.x: its BLE library has a new API and this
+                         sketch will not compile there. Compile-checked on core 3.3.13 (11 Dec 2026).
+  Libraries            : &quot;HX711&quot; by Bogdan Necula (bogde), &quot;Blynk&quot; by Volodymyr Shymanskyy
+  BLE                  : built-in ESP32 BLE library (no extra install)
+
+  NOT YET TESTED ON HARDWARE. Check every pin against your exact
+  ESP32-C3 board pinout before wiring. ESP32-C3 GPIO is 3.3 V only.
+
+  ---------------------------------------------------------------
+  SEAT STATES (decided every 100 ms)
+    1  INFANT PRESENT      = buckle SECURED  AND filtered load &gt;= threshold
+    0  INFANT NOT PRESENT  = buckle OPEN     AND filtered load &lt;  threshold
+    2  INFANT NOT SECURED  = load &gt;= threshold but buckle OPEN   (name to confirm)
+    3  BUCKLED - NO INFANT = buckle SECURED but load &lt; threshold (name to confirm)
+
+  BLE
+    - Starts advertising when INFANT PRESENT is first detected.
+    - Keeps advertising / connected (monitoring session) until the seat is
+      empty (no buckle, no weight) and no alarm is active, then disconnects.
+    - While connected, the ESP32 reads the phone&#x27;s RSSI every 0.5 s and
+      filters it (EMA). Caregiver NEAR = filtered RSSI &gt;= RSSI_NEAR_DBM.
+      RSSI_NEAR_DBM stands in for &quot;about 2 m&quot; and MUST be calibrated.
+      No connection = caregiver AWAY.
+
+  ALERT
+    - INFANT PRESENT + caregiver AWAY continuously for AWAY_DELAY_MS
+      (30 min; 1 min if DEMO_MODE 1) -&gt; ALARM:
+      buzzer 60 s ON / 30 s OFF repeating, LED blinking, phone alerted continuously.
+    - ALARM clears automatically ONLY when caregiver is NEAR AND buckle is
+      OPEN AND load &lt; threshold (infant removed).
+    - App RESET button or manual RESET button: accepted ONLY when buckle
+      is OPEN AND load &lt; threshold. Otherwise refused.
+  ---------------------------------------------------------------
+*/
+
+// ===================== BLYNK PUSH NOTIFICATIONS =====================
+// Blynk sends a push notification to the caregiver&#x27;s phone even when the phone
+// is locked (Blynk app installed, notifications ON for these events).
+// In Blynk Console -&gt; your template -&gt; Events, create these event codes and
+// tick &quot;Send notifications to the device owner&quot;:
+//   infant_left_alert  (Critical)   alarm started / still active
+//   caregiver_near     (Info)       caregiver back near while infant present
+//   alarm_reset        (Info)       alarm reset (auto, app or button)
+// Paste YOUR 3 lines from Blynk Console -&gt; Devices -&gt; Device Info here.
+// They must stay above the Blynk #include.
+#define USE_BLYNK 0   // set to 1 AFTER you paste your auth token + hotspot below
+#define BLYNK_TEMPLATE_ID   &quot;TMPL6lCGl_TgQ&quot;
+#define BLYNK_TEMPLATE_NAME &quot;SMART INFANT BABY CAR SEAT&quot;
+#define BLYNK_AUTH_TOKEN    &quot;YourAuthTokenHere&quot;
+const char WIFI_SSID[] = &quot;YourPhoneHotspot&quot;;   // 2.4 GHz hotspot / Wi-Fi
+const char WIFI_PASS[] = &quot;YourHotspotPassword&quot;;
+
+#include &lt;WiFi.h&gt;
+#if USE_BLYNK
+  #include &lt;BlynkSimpleEsp32.h&gt;
+#endif
+#include &lt;BLEDevice.h&gt;
+#include &lt;BLEServer.h&gt;
+#include &lt;BLEUtils.h&gt;
+#include &lt;BLE2902.h&gt;
+#include &lt;Preferences.h&gt;
+#include &quot;HX711.h&quot;
+
+// ===================== SETTINGS =====================
+#define DEMO_MODE 1            // 1 = 1 minute away delay (for demo), 0 = 30 minutes
+#define BUZZER_CONTINUOUS 0    // 0 = 60 s ON / 30 s OFF (chosen), 1 = continuously ON
+
+const char *DEVICE_NAME = &quot;InfantSeat-C3&quot;;
+
+// Pins (ESP32-C3) - same as the earlier Wokwi design, plus the reset button
+const int PIN_HX711_DT  = 4;
+const int PIN_HX711_SCK = 5;
+const int PIN_BUZZER    = 6;   // ACTIVE buzzer (+) via transistor if &gt; 20 mA
+const int PIN_LED       = 7;   // LED + 220 ohm resistor
+const int PIN_BUCKLE    = 8;   // COM-GND, NO-GPIO8, INPUT_PULLUP: LOW = secured
+                               // NOTE: GPIO8 is a strapping pin / onboard LED on
+                               // some DevKitM-1 boards. Change if boot problems.
+const int PIN_RESET_BTN = 3;   // push button to GND, INPUT_PULLUP: LOW = pressed
+
+float thresholdKg   = 2.5;     // calibrated presence threshold (app can change)
+int   rssiNearDbm   = -66;     // &quot;about 2 m&quot; - placeholder, CALIBRATE at 2 m (app can change)
+float calFactor     = 420.0;   // HX711 counts per kg - CALIBRATE with known mass
+
+#if DEMO_MODE
+const unsigned long AWAY_DELAY_MS = 60UL * 1000UL;
+#else
+const unsigned long AWAY_DELAY_MS = 30UL * 60UL * 1000UL;
+#endif
+const unsigned long BUZZER_ON_MS  = 60UL * 1000UL;
+const unsigned long BUZZER_OFF_MS = 30UL * 1000UL;
+const unsigned long LED_BLINK_MS  = 300UL;
+const float WEIGHT_ALPHA = 0.25;   // load filter (EMA)
+const float RSSI_ALPHA   = 0.25;   // RSSI filter (EMA)
+const int   RSSI_HYST    = 3;      // dB hysteresis between NEAR and AWAY
+
+// BLE UUIDs (the web app uses the same ones)
+#define SERVICE_UUID &quot;2f72225d-306f-49e0-a877-0afe9a40b7b9&quot;
+#define STATUS_UUID  &quot;bf32d2b2-cc7c-4d2e-a97d-6f351fd17e1e&quot;   // notify / read
+#define CMD_UUID     &quot;2bd5c498-ad0a-4393-8d39-15ea44171e90&quot;   // write
+
+// ===================== GLOBALS =====================
+HX711 scale;
+Preferences prefs;
+BLEServer *server = nullptr;
+BLECharacteristic *statusChar = nullptr;
+BLEAdvertising *adv = nullptr;
+
+enum Seat { SEAT_EMPTY = 0, SEAT_PRESENT = 1, SEAT_LOAD_NO_BUCKLE = 2, SEAT_BUCKLE_ONLY = 3 };
+enum Alarm { AL_IDLE = 0, AL_COUNTDOWN = 1, AL_ALARM = 2 };
+
+Seat seat = SEAT_EMPTY;
+Alarm alarmState = AL_IDLE;
+float weightKg = 0;
+bool buckle = false;
+volatile bool connected = false;
+volatile bool haveRssi = false;   // at least one RSSI since connect
+volatile bool newRssi = false;    // a new RSSI sample is waiting
+volatile int lastRssi = -100;
+float rssiF = -100;
+bool near = false;
+bool advertising = false;
+#if defined(CONFIG_NIMBLE_ENABLED)
+uint16_t peerConn = 0;            // NimBLE (default stack on ESP32-C3, core 3.x)
+#else
+esp_bd_addr_t peerAddr;           // Bluedroid (core 2.x)
+#endif
+volatile bool cmdReset = false;
+String lastEvent = &quot;&quot;;
+
+unsigned long awayStart = 0, buzzPhaseStart = 0, lastBlink = 0, lastRssiReq = 0, lastNotify = 0, lastSample = 0;
+bool buzzOn = false, ledOn = false;
+
+
+// ---- Blynk helpers (repeat the alarm notification every 2 min while active;
+//      Blynk limits events per day, so do not repeat faster) ----
+const unsigned long ALERT_REPEAT_MS = 2UL * 60UL * 1000UL;
+unsigned long lastAlertPush = 0;
+void pushEvent(const char *code, const char *text) {
+#if USE_BLYNK
+  if (Blynk.connected()) Blynk.logEvent(code, text);
+#endif
+  Serial.print(&quot;[PUSH] &quot;); Serial.print(code); Serial.print(&quot; : &quot;); Serial.println(text);
+}
+
+// ===================== BLE CALLBACKS =====================
+#if defined(CONFIG_NIMBLE_ENABLED)
+void requestRssi() {                       // NimBLE: RSSI is read directly
+  int8_t r;
+  if (ble_gap_conn_rssi(peerConn, &amp;r) == 0) { lastRssi = r; newRssi = true; }
+}
+#else
+static void gapHandler(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *param) {
+  if (event == ESP_GAP_BLE_READ_RSSI_COMPLETE_EVT &amp;&amp;
+      param-&gt;read_rssi_cmpl.status == ESP_BT_STATUS_SUCCESS) {
+    lastRssi = param-&gt;read_rssi_cmpl.rssi;
+    newRssi = true;
+  }
+}
+void requestRssi() { esp_ble_gap_read_rssi(peerAddr); }   // answer arrives in gapHandler
+#endif
+
+class ServerCB : public BLEServerCallbacks {
+#if defined(CONFIG_NIMBLE_ENABLED)
+  void onConnect(BLEServer *s, ble_gap_conn_desc *desc) override {
+    peerConn = desc-&gt;conn_handle;
+#else
+  void onConnect(BLEServer *s, esp_ble_gatts_cb_param_t *param) override {
+    memcpy(peerAddr, param-&gt;connect.remote_bda, sizeof(esp_bd_addr_t));
+#endif
+    connected = true;
+    haveRssi = false;
+    advertising = false;          // Bluedroid stops advertising on connect
+    Serial.println(&quot;[BLE] Phone connected&quot;);
+  }
+  void onDisconnect(BLEServer *s) override {
+    connected = false;
+    haveRssi = false;
+    advertising = false;
+    Serial.println(&quot;[BLE] Phone disconnected -&gt; caregiver treated as AWAY&quot;);
+  }
+};
+
+class CmdCB : public BLECharacteristicCallbacks {
+  void onWrite(BLECharacteristic *c) override {
+    String v = String(c-&gt;getValue().c_str());
+    v.trim();
+    if (v == &quot;RESET&quot;) cmdReset = true;
+    else if (v.startsWith(&quot;THR=&quot;)) { float t = v.substring(4).toFloat(); if (t &gt; 0.2 &amp;&amp; t &lt; 20) { thresholdKg = t; prefs.putFloat(&quot;thr&quot;, t); } }
+    else if (v.startsWith(&quot;RSSI=&quot;)) { int r = v.substring(5).toInt(); if (r &lt; -30 &amp;&amp; r &gt; -110) { rssiNearDbm = r; prefs.putInt(&quot;rssi&quot;, r); } }
+    else if (v == &quot;TARE&quot;) { scale.tare(); }
+  }
+};
+
+// ===================== HELPERS =====================
+void setBuzzer(bool on) { buzzOn = on; digitalWrite(PIN_BUZZER, on ? HIGH : LOW); }
+void setLed(bool on)    { ledOn = on;  digitalWrite(PIN_LED, on ? HIGH : LOW); }
+
+bool seatCleared() { return !buckle &amp;&amp; weightKg &lt; thresholdKg; }   // buckle off + no weight
+
+void startAdv() { if (!advertising &amp;&amp; !connected) { BLEDevice::startAdvertising(); advertising = true; Serial.println(&quot;[BLE] Advertising&quot;); } }
+void stopAdv()  { if (advertising) { adv-&gt;stop(); advertising = false; Serial.println(&quot;[BLE] Advertising stopped&quot;); } }
+
+void startAlarm() {
+  alarmState = AL_ALARM;
+  buzzPhaseStart = millis();
+  setBuzzer(true);
+  setLed(true); lastBlink = millis();
+  lastEvent = &quot;ALARM&quot;;
+  Serial.println(&quot;!!! ALARM: infant in seat, caregiver away&quot;);
+  pushEvent(&quot;infant_left_alert&quot;, &quot;ALERT! Infant is still in the car seat and the caregiver is away. Go back to the car now.&quot;);
+  lastAlertPush = millis();
+}
+
+void clearAlarm(const char *why) {
+  alarmState = AL_IDLE;
+  setBuzzer(false);
+  setLed(false);
+  lastEvent = why;
+  Serial.print(&quot;Alarm cleared: &quot;); Serial.println(why);
+  pushEvent(&quot;alarm_reset&quot;, &quot;Alarm reset. Seat is clear.&quot;);
+}
+
+void sendStatus() {
+  long left = 0;
+  if (alarmState == AL_COUNTDOWN) left = (long)(AWAY_DELAY_MS - (millis() - awayStart)) / 1000L;
+  char buf[160];
+  // S seat, W kg, B buckle, R rssi, N near, A alarm, T seconds left, H threshold, Q rssi threshold, E event
+  snprintf(buf, sizeof(buf), &quot;S=%d;W=%.2f;B=%d;R=%d;N=%d;A=%d;T=%ld;H=%.2f;Q=%d;E=%s&quot;,
+           (int)seat, weightKg, buckle ? 1 : 0, haveRssi ? (int)rssiF : -127, near ? 1 : 0,
+           (int)alarmState, left, thresholdKg, rssiNearDbm, lastEvent.c_str());
+  lastEvent = &quot;&quot;;
+  if (connected) { statusChar-&gt;setValue((uint8_t *)buf, strlen(buf)); statusChar-&gt;notify(); }
+  Serial.println(buf);
+}
+
+// ---- Blynk dashboard data: V0 weight, V1 buckle, V2 caregiver away, V3 status, V4 alarm ----
+// Same datastreams as the Wokwi simulation. Sent only on change (checked every 3 s).
+unsigned long lastBlynkSync = 0;
+#if USE_BLYNK
+float bW = -1; int bB = -1, bC = -1, bA = -1; String bS = &quot;&quot;;
+const char *seatName(Seat s) {
+  switch (s) { case SEAT_PRESENT: return &quot;INFANT PRESENT&quot;; case SEAT_LOAD_NO_BUCKLE: return &quot;INFANT NOT SECURED&quot;;
+               case SEAT_BUCKLE_ONLY: return &quot;BUCKLED - NO INFANT&quot;; default: return &quot;INFANT NOT PRESENT&quot;; }
+}
+BLYNK_CONNECTED() { bW = -1; bB = bC = bA = -1; bS = &quot;&quot;; }
+BLYNK_WRITE(V4) { if (param.asInt() == 0) cmdReset = true; }   // &quot;Reset alarm&quot; on the Blynk dashboard
+#endif
+void blynkSync() {
+#if USE_BLYNK
+  if (!Blynk.connected()) return;
+  int away = (seat == SEAT_PRESENT &amp;&amp; !near) ? 1 : 0, al = alarmState == AL_ALARM ? 1 : 0;
+  String st = String(seatName(seat));
+  if (al) st += &quot; | ALARM&quot;; else if (alarmState == AL_COUNTDOWN) st += &quot; | caregiver away&quot;; else if (seat == SEAT_PRESENT) st += &quot; | caregiver near&quot;;
+  if (fabs(weightKg - bW) &gt;= 0.05) { bW = weightKg; Blynk.virtualWrite(V0, weightKg); }
+  if ((int)buckle != bB) { bB = buckle; Blynk.virtualWrite(V1, buckle ? 1 : 0); }
+  if (away != bC)   { bC = away;   Blynk.virtualWrite(V2, away); }
+  if (st != bS)     { bS = st;     Blynk.virtualWrite(V3, st); }
+  if (al != bA)     { bA = al;     Blynk.virtualWrite(V4, al); }
+#endif
+}
+
+// ===================== SETUP =====================
+void setup() {
+  Serial.begin(115200);
+  pinMode(PIN_BUCKLE, INPUT_PULLUP);
+  pinMode(PIN_RESET_BTN, INPUT_PULLUP);
+  pinMode(PIN_BUZZER, OUTPUT);
+  pinMode(PIN_LED, OUTPUT);
+  setBuzzer(false); setLed(false);
+
+  prefs.begin(&quot;seat&quot;, false);
+  thresholdKg = prefs.getFloat(&quot;thr&quot;, thresholdKg);
+  rssiNearDbm = prefs.getInt(&quot;rssi&quot;, rssiNearDbm);
+
+  scale.begin(PIN_HX711_DT, PIN_HX711_SCK);
+  scale.set_scale(calFactor);
+  scale.tare();                       // seat must be EMPTY at power-on
+
+  BLEDevice::init(DEVICE_NAME);
+#if !defined(CONFIG_NIMBLE_ENABLED)
+  BLEDevice::setCustomGapHandler(gapHandler);
+#endif
+  server = BLEDevice::createServer();
+  server-&gt;setCallbacks(new ServerCB());
+  BLEService *svc = server-&gt;createService(SERVICE_UUID);
+  statusChar = svc-&gt;createCharacteristic(STATUS_UUID, BLECharacteristic::PROPERTY_READ | BLECharacteristic::PROPERTY_NOTIFY);
+  statusChar-&gt;addDescriptor(new BLE2902());
+  BLECharacteristic *cmd = svc-&gt;createCharacteristic(CMD_UUID, BLECharacteristic::PROPERTY_WRITE);
+  cmd-&gt;setCallbacks(new CmdCB());
+  svc-&gt;start();
+  adv = BLEDevice::getAdvertising();
+  adv-&gt;addServiceUUID(SERVICE_UUID);
+  adv-&gt;setScanResponse(true);
+#if USE_BLYNK
+  WiFi.begin(WIFI_SSID, WIFI_PASS);           // non-blocking: BLE works without Wi-Fi
+  Blynk.config(BLYNK_AUTH_TOKEN);
+#endif
+  Serial.println(&quot;Smart Infant Seat ready. Seat must be empty at power-on (tare).&quot;);
+}
+
+// ===================== LOOP =====================
+void loop() {
+  unsigned long now = millis();
+#if USE_BLYNK
+  if (WiFi.status() == WL_CONNECTED) Blynk.run();
+#endif
+
+  // ---- Sensors (every 100 ms) ----
+  if (now - lastSample &gt;= 100) {
+    lastSample = now;
+    if (scale.is_ready()) {
+      float w = scale.get_units(1);
+      if (w &lt; 0) w = 0;
+      weightKg = WEIGHT_ALPHA * w + (1 - WEIGHT_ALPHA) * weightKg;   // filtered load
+    }
+    buckle = (digitalRead(PIN_BUCKLE) == LOW);
+    bool heavy = weightKg &gt;= thresholdKg;
+    if (buckle &amp;&amp; heavy)  seat = SEAT_PRESENT;
+    else if (heavy)       seat = SEAT_LOAD_NO_BUCKLE;
+    else if (buckle)      seat = SEAT_BUCKLE_ONLY;
+    else                  seat = SEAT_EMPTY;
+  }
+
+  // ---- Proximity (RSSI of the connected phone) ----
+  if (connected &amp;&amp; now - lastRssiReq &gt;= 500) {
+    lastRssiReq = now;
+    requestRssi();
+  }
+  if (connected &amp;&amp; newRssi) {
+    newRssi = false;
+    rssiF = haveRssi ? RSSI_ALPHA * lastRssi + (1 - RSSI_ALPHA) * rssiF : lastRssi;
+    haveRssi = true;
+    if (near &amp;&amp; rssiF &lt; rssiNearDbm - RSSI_HYST) near = false;
+    else if (!near &amp;&amp; rssiF &gt;= rssiNearDbm) near = true;
+  } else if (!connected) {
+    near = false;
+    rssiF = -100;
+  }
+
+  // ---- BLE advertising rule ----
+  // Session starts when INFANT PRESENT is detected and ends when the seat is
+  // empty (no buckle, no weight) and no alarm is active.
+  static bool session = false;
+  if (seat == SEAT_PRESENT) session = true;
+  if (session &amp;&amp; seat == SEAT_EMPTY &amp;&amp; alarmState == AL_IDLE) {
+    session = false;
+    sendStatus();                                        // last status: INFANT NOT PRESENT
+    if (connected) server-&gt;disconnect(server-&gt;getConnId());
+  }
+  if (session &amp;&amp; !connected) startAdv();
+  if (!session) stopAdv();
+
+  // ---- Reset requests (app or manual button) ----
+  static unsigned long btnLow = 0;
+  bool btn = digitalRead(PIN_RESET_BTN) == LOW;
+  if (btn &amp;&amp; btnLow == 0) btnLow = now;
+  bool manual = false;
+  if (!btn) { if (btnLow &amp;&amp; now - btnLow &gt; 50) manual = true; btnLow = 0; }
+  if (cmdReset || manual) {
+    bool fromApp = cmdReset;
+    const char *src = fromApp ? &quot;APP&quot; : &quot;BUTTON&quot;;
+    cmdReset = false;
+    if (alarmState == AL_IDLE) { lastEvent = &quot;NO_ALARM&quot;; }
+    else if (seatCleared()) { clearAlarm(fromApp ? &quot;RESET_APP&quot; : &quot;RESET_BUTTON&quot;); }
+    else { lastEvent = &quot;RESET_DENIED&quot;; Serial.print(&quot;Reset refused (&quot;); Serial.print(src); Serial.println(&quot;): buckle still secured or weight still detected&quot;); }
+  }
+
+  // ---- Alarm state machine ----
+  switch (alarmState) {
+    case AL_IDLE:
+      if (seat == SEAT_PRESENT &amp;&amp; !near) { alarmState = AL_COUNTDOWN; awayStart = now; lastEvent = &quot;AWAY&quot;; }
+      break;
+    case AL_COUNTDOWN:
+      if (seat != SEAT_PRESENT || near) {
+        alarmState = AL_IDLE; lastEvent = near ? &quot;NEAR&quot; : &quot;&quot;;
+        if (near) pushEvent(&quot;caregiver_near&quot;, &quot;Caregiver is near the car seat.&quot;);
+      }
+      else if (now - awayStart &gt;= AWAY_DELAY_MS) startAlarm();
+      break;
+    case AL_ALARM:
+      if (near &amp;&amp; seatCleared()) { clearAlarm(&quot;AUTO_RESET&quot;); break; }
+      if (now - lastBlink &gt;= LED_BLINK_MS) { lastBlink = now; setLed(!ledOn); }
+      if (now - lastAlertPush &gt;= ALERT_REPEAT_MS) { lastAlertPush = now; pushEvent(&quot;infant_left_alert&quot;, &quot;ALERT still active: infant is in the car seat.&quot;); }
+#if !BUZZER_CONTINUOUS
+      if (buzzOn &amp;&amp; now - buzzPhaseStart &gt;= BUZZER_ON_MS) { buzzPhaseStart = now; setBuzzer(false); }
+      else if (!buzzOn &amp;&amp; now - buzzPhaseStart &gt;= BUZZER_OFF_MS) { buzzPhaseStart = now; setBuzzer(true); }
+#endif
+      break;
+  }
+
+  // ---- Report to phone + serial (every 1 s, or at once on an event) ----
+  if (now - lastNotify &gt;= 1000 || lastEvent.length()) { lastNotify = now; sendStatus(); }
+  if (now - lastBlynkSync &gt;= 3000) { lastBlynkSync = now; blynkSync(); }
+}
+</pre>
+  <h2 style="margin-top:30px">Wokwi simulation files</h2>
+  <p class="sub">Paste these into a new ESP32-C3 project on wokwi.com. See manual section 5b.</p>
+  <h3 style="margin-top:16px">sketch.ino</h3><pre>/*
+  Smart Infant Car Seat Monitoring System - WOKWI ONLINE SIMULATION (v4)
+  PSM, UTeM (BTech Electrical Engineering Technology, Automation &amp; Robotics)
+
+  Wokwi board : ESP32-C3-DevKitM-1
+  Libraries   : HX711 (bogde), PubSubClient, Blynk   (see libraries.txt)
+  v4 (11 Dec 2026): Blynk keep-alive for the slow Wokwi clock, same rules as v3.
+
+  WHY MQTT? Wokwi cannot simulate Bluetooth to a real phone. In this
+  simulation the BLE link is replaced by Wi-Fi + MQTT (public broker
+  broker.hivemq.com). The SeatGuard web app (Wokwi mode) connects to the
+  same broker and:
+    - receives the seat status once per second (same message as the BLE firmware)
+    - sends the caregiver phone&#x27;s SIMULATED RSSI (distance slider) every second
+    - sends RESET / threshold commands
+  If no RSSI arrives for 10 s, the link counts as LOST (caregiver away),
+  just like a lost BLE connection. The &quot;BLE session&quot; (link active) starts only
+  when INFANT PRESENT is detected, same as the real firmware.
+
+  Wokwi parts used:
+    Load cell + HX711 (Wokwi has 5 kg / 50 kg types; 50 kg used here. Real design: 20 kg)
+       -&gt; click the HX711 during simulation to set the weight
+    Slide switch  = buckle microswitch (GPIO8, LOW = secured)
+    Push button   = manual reset button (GPIO3, LOW = pressed)
+    Buzzer        = GPIO6 (Wokwi buzzer is passive, so tone() is used here)
+    LED + 220 ohm = GPIO7
+
+  Rules:
+    INFANT PRESENT     = buckle secured AND filtered load &gt;= 2.5 kg
+    INFANT NOT PRESENT = buckle open AND load &lt; 2.5 kg
+    INFANT NOT SECURED = load &gt;= 2.5 kg but buckle open
+    BUCKLED - NO INFANT= buckle secured but load &lt; 2.5 kg
+    INFANT PRESENT + caregiver away (RSSI &lt; threshold or link lost) for
+    30 min (1 min in this demo) -&gt; buzzer 60 s ON / 30 s OFF, LED blinking,
+    phone alarm. Auto reset when caregiver near + buckle open + no weight.
+    App reset or button reset only when buckle open + no weight.
+*/
+
+// ===================== BLYNK PUSH NOTIFICATIONS =====================
+// Blynk sends a push notification to the caregiver&#x27;s phone even when the phone
+// is locked (Blynk app installed, notifications ON for these events).
+// In Blynk Console -&gt; your template -&gt; Events, create these event codes and
+// tick &quot;Send notifications to the device owner&quot;:
+//   infant_left_alert  (Critical)   alarm started / still active
+//   caregiver_near     (Info)       caregiver back near while infant present
+//   alarm_reset        (Info)       alarm reset (auto, app or button)
+// Paste YOUR 3 lines from Blynk Console -&gt; Devices -&gt; Device Info here.
+// They must stay above the Blynk #include.
+#define USE_BLYNK 0   // 0 = app + Wokwi only (chosen 11 Dec 2026). 1 = also send to Blynk
+#define BLYNK_TEMPLATE_ID   &quot;TMPL6lCGl_TgQ&quot;
+#define BLYNK_TEMPLATE_NAME &quot;SMART INFANT BABY CAR SEAT&quot;
+#define BLYNK_AUTH_TOKEN    &quot;YourAuthTokenHere&quot;
+
+// Wokwi often runs an ESP32 much slower than real time (seen: about 3 %).
+// Blynk marks the device Offline if it hears nothing for too long in REAL
+// time, so in the simulation a tiny ping is sent every 1 simulated second.
+// Keep this 0 on real hardware (it is not needed there).
+#define SIM_KEEPALIVE 1
+
+#include &lt;WiFi.h&gt;
+#include &lt;PubSubClient.h&gt;
+#if USE_BLYNK
+  #include &lt;BlynkSimpleEsp32.h&gt;
+#endif
+#include &quot;HX711.h&quot;
+
+// ===================== SETTINGS =====================
+const char *PAIR_CODE = &quot;sg-ain-7k3q&quot;;   // must match &quot;Pairing code&quot; in the web app
+const char *MQTT_HOST = &quot;broker.hivemq.com&quot;;
+const int   MQTT_PORT = 1883;
+
+// FAST_DEMO 1: short timings so a live demo finishes in a few real minutes,
+// because Wokwi runs much slower than real time. FAST_DEMO 0: 1 min demo delay,
+// buzzer 60 s ON / 30 s OFF as designed. Real design: away delay 30 min.
+#define FAST_DEMO 1
+#if FAST_DEMO
+const unsigned long AWAY_DELAY_MS = 10UL * 1000UL;   // fast demo: 10 s (simulated time)
+const unsigned long BUZZER_ON_MS  = 10UL * 1000UL;   // same 2:1 pattern as 60 s / 30 s
+const unsigned long BUZZER_OFF_MS = 5UL * 1000UL;
+#else
+const unsigned long AWAY_DELAY_MS = 60UL * 1000UL;   // demo: 1 min. Real: 30UL*60UL*1000UL
+const unsigned long BUZZER_ON_MS  = 60UL * 1000UL;
+const unsigned long BUZZER_OFF_MS = 30UL * 1000UL;
+#endif
+const unsigned long LED_BLINK_MS  = 300UL;
+const unsigned long LINK_TIMEOUT_MS = 10000UL;       // no RSSI for 10 s = link lost
+float thresholdKg = 2.5;
+int   rssiNearDbm = -66;
+const float CAL_FACTOR = 420.0;       // Wokwi 50 kg load cell: 420 counts per kg
+const float WEIGHT_ALPHA = 0.25, RSSI_ALPHA = 0.25;
+const int   RSSI_HYST = 3;
+
+const int PIN_HX711_DT = 4, PIN_HX711_SCK = 5, PIN_BUZZER = 6, PIN_LED = 7, PIN_BUCKLE = 8, PIN_RESET_BTN = 3;
+
+// ===================== GLOBALS =====================
+HX711 scale;
+WiFiClient net;
+PubSubClient mqtt(net);
+String tStatus, tCmd;
+
+enum Seat { SEAT_EMPTY = 0, SEAT_PRESENT = 1, SEAT_LOAD_NO_BUCKLE = 2, SEAT_BUCKLE_ONLY = 3 };
+enum Alarm { AL_IDLE = 0, AL_COUNTDOWN = 1, AL_ALARM = 2 };
+Seat seat = SEAT_EMPTY;  Alarm alarmState = AL_IDLE;
+float weightKg = 0, rssiF = -100;
+bool buckle = false, near = false, session = false, linkUp = false, haveRssi = false;
+bool buzzOn = false, ledOn = false, cmdReset = false;
+unsigned long lastRssiMsg = 0, awayStart = 0, buzzPhaseStart = 0, lastBlink = 0, lastSample = 0, lastPub = 0, lastMqttTry = 0;
+String lastEvent = &quot;&quot;;
+
+
+// ---- Blynk helpers (repeat the alarm notification every 2 min while active;
+//      Blynk limits events per day, so do not repeat faster) ----
+const unsigned long ALERT_REPEAT_MS = 2UL * 60UL * 1000UL;
+unsigned long lastAlertPush = 0;
+void pushEvent(const char *code, const char *text) {
+#if USE_BLYNK
+  if (Blynk.connected()) Blynk.logEvent(code, text);
+#endif
+  Serial.print(&quot;[PUSH] &quot;); Serial.print(code); Serial.print(&quot; : &quot;); Serial.println(text);
+}
+
+void setBuzzer(bool on) { buzzOn = on; if (on) tone(PIN_BUZZER, 2000); else noTone(PIN_BUZZER); }
+void setLed(bool on)    { ledOn = on; digitalWrite(PIN_LED, on ? HIGH : LOW); }
+bool seatCleared()      { return !buckle &amp;&amp; weightKg &lt; thresholdKg; }
+const char *seatName(Seat s) {
+  switch (s) { case SEAT_PRESENT: return &quot;INFANT PRESENT&quot;; case SEAT_LOAD_NO_BUCKLE: return &quot;INFANT NOT SECURED&quot;;
+               case SEAT_BUCKLE_ONLY: return &quot;BUCKLED - NO INFANT&quot;; default: return &quot;INFANT NOT PRESENT&quot;; }
+}
+
+// ---- messages from the web app ----
+void onMqtt(char *topic, byte *payload, unsigned int len) {
+  String v; for (unsigned int i = 0; i &lt; len; i++) v += (char)payload[i];
+  v.trim();
+  if (v.startsWith(&quot;RX=&quot;)) {                 // simulated RSSI sample from the phone
+    if (!session) return;                    // &quot;BLE&quot; only active during a session
+    int r = v.substring(3).toInt();
+    rssiF = haveRssi ? RSSI_ALPHA * r + (1 - RSSI_ALPHA) * rssiF : r;
+    haveRssi = true; lastRssiMsg = millis();
+    if (!linkUp) { linkUp = true; Serial.println(&quot;[LINK] Phone connected&quot;); }
+  }
+  else if (v == &quot;RESET&quot;) cmdReset = true;
+  else if (v.startsWith(&quot;THR=&quot;))  { float t = v.substring(4).toFloat(); if (t &gt; 0.2 &amp;&amp; t &lt; 40) thresholdKg = t; }
+  else if (v.startsWith(&quot;RSSI=&quot;)) { int r = v.substring(5).toInt(); if (r &lt; -30 &amp;&amp; r &gt; -110) rssiNearDbm = r; }
+}
+
+void publishStatus() {
+  long left = alarmState == AL_COUNTDOWN ? (long)(AWAY_DELAY_MS - (millis() - awayStart)) / 1000L : 0;
+  char buf[180];
+  snprintf(buf, sizeof(buf), &quot;S=%d;W=%.2f;B=%d;R=%d;N=%d;A=%d;T=%ld;H=%.2f;Q=%d;L=%d;X=%d;E=%s&quot;,
+           (int)seat, weightKg, buckle, (linkUp &amp;&amp; haveRssi) ? (int)rssiF : -127, near, (int)alarmState, left,
+           thresholdKg, rssiNearDbm, linkUp ? 1 : 0, session ? 1 : 0, lastEvent.c_str());
+  lastEvent = &quot;&quot;;
+  if (mqtt.connected()) mqtt.publish(tStatus.c_str(), buf);
+  Serial.print(seatName(seat)); Serial.print(&quot; | &quot;); Serial.println(buf);
+}
+
+// ---- Blynk dashboard data: V0 weight, V1 buckle, V2 caregiver away, V3 status, V4 alarm ----
+// Sent only when a value changes (checked every 3 s) to stay inside the free message quota.
+unsigned long lastBlynkSync = 0;
+float bW = -1; int bB = -1, bC = -1, bA = -1; String bS = &quot;&quot;;
+void blynkSync() {
+#if USE_BLYNK
+  if (!Blynk.connected()) return;
+  int away = (seat == SEAT_PRESENT &amp;&amp; !near) ? 1 : 0, al = alarmState == AL_ALARM ? 1 : 0;
+  String st = String(seatName(seat));
+  if (al) st += &quot; | ALARM&quot;; else if (alarmState == AL_COUNTDOWN) st += &quot; | caregiver away&quot;; else if (seat == SEAT_PRESENT) st += &quot; | caregiver near&quot;;
+  if (fabs(weightKg - bW) &gt;= 0.05) { bW = weightKg; Blynk.virtualWrite(V0, weightKg); }
+  if (buckle != bB) { bB = buckle; Blynk.virtualWrite(V1, buckle ? 1 : 0); }
+  if (away != bC)   { bC = away;   Blynk.virtualWrite(V2, away); }
+  if (st != bS)     { bS = st;     Blynk.virtualWrite(V3, st); }
+  if (al != bA)     { bA = al;     Blynk.virtualWrite(V4, al); }
+#endif
+}
+#if USE_BLYNK
+BLYNK_CONNECTED() { bW = -1; bB = bC = bA = -1; bS = &quot;&quot;; }      // resend everything after a reconnect
+BLYNK_WRITE(V4) { if (param.asInt() == 0) cmdReset = true; }   // &quot;Reset alarm&quot; on the Blynk dashboard
+#endif
+
+void clearAlarm(const char *why) {
+  alarmState = AL_IDLE; setBuzzer(false); setLed(false); lastEvent = why;
+  Serial.print(&quot;Alarm cleared: &quot;); Serial.println(why);
+  pushEvent(&quot;alarm_reset&quot;, &quot;Alarm reset. Seat is clear.&quot;);
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(PIN_BUCKLE, INPUT_PULLUP);
+  pinMode(PIN_RESET_BTN, INPUT_PULLUP);
+  pinMode(PIN_LED, OUTPUT); pinMode(PIN_BUZZER, OUTPUT);
+  setBuzzer(false); setLed(false);
+  scale.begin(PIN_HX711_DT, PIN_HX711_SCK);
+  scale.set_scale(CAL_FACTOR);
+  scale.tare();
+  tStatus = String(&quot;seatguard/&quot;) + PAIR_CODE + &quot;/status&quot;;
+  tCmd    = String(&quot;seatguard/&quot;) + PAIR_CODE + &quot;/cmd&quot;;
+  WiFi.begin(&quot;Wokwi-GUEST&quot;, &quot;&quot;, 6);
+  mqtt.setServer(MQTT_HOST, MQTT_PORT);
+  mqtt.setCallback(onMqtt);
+#if USE_BLYNK
+  Blynk.config(BLYNK_AUTH_TOKEN);
+#endif
+  Serial.println(&quot;SeatGuard Wokwi sim v3. Pairing code: &quot; + String(PAIR_CODE));
+}
+
+void loop() {
+  unsigned long now = millis();
+
+  // ---- Wi-Fi / MQTT ----
+  if (WiFi.status() == WL_CONNECTED) {
+    if (!mqtt.connected() &amp;&amp; now - lastMqttTry &gt; 3000) {
+      lastMqttTry = now;
+      String id = String(&quot;seatguard-esp-&quot;) + String((uint32_t)esp_random(), HEX);
+      if (mqtt.connect(id.c_str())) { mqtt.subscribe(tCmd.c_str()); Serial.println(&quot;[MQTT] connected&quot;); }
+    }
+    mqtt.loop();
+#if USE_BLYNK
+    Blynk.run();
+#endif
+  }
+
+  // ---- Sensors ----
+  if (now - lastSample &gt;= 100) {
+    lastSample = now;
+    if (scale.is_ready()) { float w = scale.get_units(1); if (w &lt; 0) w = 0; weightKg = WEIGHT_ALPHA * w + (1 - WEIGHT_ALPHA) * weightKg; }
+    buckle = digitalRead(PIN_BUCKLE) == LOW;
+    bool heavy = weightKg &gt;= thresholdKg;
+    Seat prev = seat;
+    seat = (buckle &amp;&amp; heavy) ? SEAT_PRESENT : heavy ? SEAT_LOAD_NO_BUCKLE : buckle ? SEAT_BUCKLE_ONLY : SEAT_EMPTY;
+    if (seat != prev) { Serial.print(&quot;&gt;&gt; Seat: &quot;); Serial.println(seatName(seat)); }
+  }
+
+  // ---- Session (&quot;BLE&quot; link) ----
+  if (seat == SEAT_PRESENT &amp;&amp; !session) { session = true; Serial.println(&quot;[LINK] Infant present: session started (advertising)&quot;); }
+  if (session &amp;&amp; seat == SEAT_EMPTY &amp;&amp; alarmState == AL_IDLE) {
+    session = false; linkUp = false; haveRssi = false; near = false;
+    lastEvent = &quot;SESSION_END&quot;; Serial.println(&quot;[LINK] Seat empty: session ended&quot;);
+  }
+  // use millis() here, because lastRssiMsg can be newer than &#x27;now&#x27;
+  if (linkUp &amp;&amp; millis() - lastRssiMsg &gt; LINK_TIMEOUT_MS) { linkUp = false; haveRssi = false; Serial.println(&quot;[LINK] Lost (no RSSI for 10 s) -&gt; caregiver AWAY&quot;); }
+  if (linkUp &amp;&amp; haveRssi) {
+    if (near &amp;&amp; rssiF &lt; rssiNearDbm - RSSI_HYST) near = false;
+    else if (!near &amp;&amp; rssiF &gt;= rssiNearDbm) near = true;
+  } else near = false;
+
+  // ---- Reset requests ----
+  static bool btnPrev = false;
+  bool btn = digitalRead(PIN_RESET_BTN) == LOW;
+  bool manual = btn &amp;&amp; !btnPrev; btnPrev = btn;
+  if (cmdReset || manual) {
+    bool fromApp = cmdReset; cmdReset = false;
+    if (alarmState != AL_ALARM) lastEvent = &quot;NO_ALARM&quot;;
+    else if (seatCleared()) clearAlarm(fromApp ? &quot;RESET_APP&quot; : &quot;RESET_BUTTON&quot;);
+    else { lastEvent = &quot;RESET_DENIED&quot;; Serial.println(&quot;Reset refused: buckle still secured or weight still detected&quot;); }
+  }
+
+  // ---- Alarm state machine ----
+  switch (alarmState) {
+    case AL_IDLE:
+      if (seat == SEAT_PRESENT &amp;&amp; !near) { alarmState = AL_COUNTDOWN; awayStart = now; lastEvent = &quot;AWAY&quot;; Serial.println(&quot;Caregiver away: countdown started&quot;); }
+      break;
+    case AL_COUNTDOWN:
+      if (seat != SEAT_PRESENT || near) {
+        alarmState = AL_IDLE; lastEvent = near ? &quot;NEAR&quot; : &quot;&quot;;
+        if (near) pushEvent(&quot;caregiver_near&quot;, &quot;Caregiver is near the car seat.&quot;);
+      }
+      else if (now - awayStart &gt;= AWAY_DELAY_MS) {
+        alarmState = AL_ALARM; buzzPhaseStart = now; setBuzzer(true); setLed(true); lastBlink = now;
+        lastEvent = &quot;ALARM&quot;; Serial.println(&quot;!!! ALARM: infant in seat, caregiver away&quot;);
+        pushEvent(&quot;infant_left_alert&quot;, &quot;ALERT! Infant is still in the car seat and the caregiver is away. Go back to the car now.&quot;);
+        lastAlertPush = now;
+      }
+      break;
+    case AL_ALARM:
+      if (near &amp;&amp; seatCleared()) { clearAlarm(&quot;AUTO_RESET&quot;); break; }
+      if (now - lastBlink &gt;= LED_BLINK_MS) { lastBlink = now; setLed(!ledOn); }
+      if (now - lastAlertPush &gt;= ALERT_REPEAT_MS) { lastAlertPush = now; pushEvent(&quot;infant_left_alert&quot;, &quot;ALERT still active: infant is in the car seat.&quot;); }
+      if (buzzOn &amp;&amp; now - buzzPhaseStart &gt;= BUZZER_ON_MS) { buzzPhaseStart = now; setBuzzer(false); }
+      else if (!buzzOn &amp;&amp; now - buzzPhaseStart &gt;= BUZZER_OFF_MS) { buzzPhaseStart = now; setBuzzer(true); }
+      break;
+  }
+
+  if (now - lastPub &gt;= 1000 || lastEvent.length()) { lastPub = now; publishStatus(); }
+  if (now - lastBlynkSync &gt;= 3000) { lastBlynkSync = now; blynkSync(); }
+#if USE_BLYNK &amp;&amp; SIM_KEEPALIVE
+  static unsigned long lastPing = 0;
+  if (now - lastPing &gt;= 1000 &amp;&amp; Blynk.connected()) { lastPing = now; Blynk.sendCmd(BLYNK_CMD_PING); }
+#endif
+}
+</pre>
+  <h3>diagram.json</h3><pre>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;PSM - Smart Infant Car Seat Monitor (v4, Blynk + MQTT link to SeatGuard app)&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-esp32-c3-devkitm-1&quot;, &quot;id&quot;: &quot;esp&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-hx711&quot;, &quot;id&quot;: &quot;loadcell&quot;, &quot;top&quot;: -150, &quot;left&quot;: 180, &quot;attrs&quot;: { &quot;type&quot;: &quot;50kg&quot; } },
+    { &quot;type&quot;: &quot;wokwi-buzzer&quot;, &quot;id&quot;: &quot;buzzer&quot;, &quot;top&quot;: 30, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;volume&quot;: &quot;0.2&quot; } },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;led_alert&quot;, &quot;top&quot;: 140, &quot;left&quot;: 300, &quot;attrs&quot;: { &quot;color&quot;: &quot;red&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r_led&quot;, &quot;top&quot;: 220, &quot;left&quot;: 210, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } },
+    { &quot;type&quot;: &quot;wokwi-slide-switch&quot;, &quot;id&quot;: &quot;sw_buckle&quot;, &quot;top&quot;: 110, &quot;left&quot;: 180, &quot;attrs&quot;: { &quot;label&quot;: &quot;Buckle&quot; } },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;btn_reset&quot;, &quot;top&quot;: 140, &quot;left&quot;: -170, &quot;attrs&quot;: { &quot;color&quot;: &quot;blue&quot;, &quot;label&quot;: &quot;RESET&quot; } }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;esp:TX&quot;, &quot;$serialMonitor:RX&quot;, &quot;&quot;, [] ],
+    [ &quot;esp:RX&quot;, &quot;$serialMonitor:TX&quot;, &quot;&quot;, [] ],
+
+    [ &quot;loadcell:VCC&quot;, &quot;esp:3V3.1&quot;, &quot;red&quot;, [] ],
+    [ &quot;loadcell:GND&quot;, &quot;esp:GND.10&quot;, &quot;black&quot;, [] ],
+    [ &quot;loadcell:DT&quot;, &quot;esp:4&quot;, &quot;green&quot;, [] ],
+    [ &quot;loadcell:SCK&quot;, &quot;esp:5&quot;, &quot;blue&quot;, [] ],
+
+    [ &quot;buzzer:2&quot;, &quot;esp:6&quot;, &quot;orange&quot;, [] ],
+    [ &quot;buzzer:1&quot;, &quot;esp:GND.7&quot;, &quot;black&quot;, [] ],
+
+    [ &quot;esp:7&quot;, &quot;r_led:1&quot;, &quot;violet&quot;, [] ],
+    [ &quot;r_led:2&quot;, &quot;led_alert:A&quot;, &quot;violet&quot;, [] ],
+    [ &quot;led_alert:C&quot;, &quot;esp:GND.6&quot;, &quot;black&quot;, [] ],
+
+    [ &quot;sw_buckle:2&quot;, &quot;esp:8&quot;, &quot;yellow&quot;, [] ],
+    [ &quot;sw_buckle:1&quot;, &quot;esp:GND.8&quot;, &quot;black&quot;, [] ],
+
+    [ &quot;btn_reset:1.r&quot;, &quot;esp:3&quot;, &quot;purple&quot;, [] ],
+    [ &quot;btn_reset:2.r&quot;, &quot;esp:GND.4&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}
+</pre>
+  <h3>libraries.txt</h3><pre>HX711
+PubSubClient
+Blynk</pre>
+</section>
+</main>
+
+<template id="phoneTpl">
+<div class="phone"><div class="screen">
+  <div class="sbar" aria-hidden="true"><span id="sClk">9:41</span><svg viewBox="0 0 46 12"><rect x="0" y="6" width="3" height="6" rx="1" fill="currentColor"/><rect x="5" y="4" width="3" height="8" rx="1" fill="currentColor"/><rect x="10" y="2" width="3" height="10" rx="1" fill="currentColor"/><rect x="22" y="1" width="20" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="24" y="3" width="13" height="6" rx="1.5" fill="currentColor"/></svg></div>
+  <div class="apbar"><div><small id="hiTxt">Hello</small><b id="hiName">SeatGuard</b></div><span class="pill" id="pMode">Simulation</span></div>
+  <div class="pgs">
+  <div class="pg on" data-pg="home">
+    <div class="conn"><span class="dot" id="cDot"></span><div style="flex:1"><b id="cTxt">Waiting for car seat</b><div class="note" id="cSub">ESP32 starts BLE when an infant is detected</div></div><button class="btn ghost" id="bConn" style="display:none;min-height:38px;padding:6px 12px">Connect</button></div>
+    <div class="warnbox" id="bleWarn" style="display:none"></div>
+    <div id="wkBox" style="display:none" class="panel">
+      <div class="set" style="margin:0;grid-template-columns:minmax(0,1fr) auto;align-items:end"><div><label for="wkCode">Pairing code (same as sketch.ino)</label><input id="wkCode" value="sg-ain-7k3q" autocomplete="off"></div><button class="btn" id="wkGo">Link</button></div>
+      <div class="role" role="group" aria-label="This device is"><button type="button" id="rCg">Caregiver's phone</button><button type="button" id="rMon">Monitor screen</button></div>
+      <div id="wkDBox"><label for="wkD" style="display:block;font-size:14px;font-weight:700;margin-top:10px">Caregiver distance (simulated) <span id="wkDV" style="float:right;font-weight:600" class="note">1.0 m</span></label>
+      <input type="range" id="wkD" min="0.3" max="15" step="0.1" value="1"></div>
+      <div class="note" id="wkRoleN" style="display:none">This screen only watches the seat. The caregiver's phone sends the distance.</div>
+      <div class="note" id="wkS">Not linked to the broker</div>
+    </div>
+    <div class="trip s0" id="stCard">
+      <svg class="scene" viewBox="0 0 368 250" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#scn" width="368" height="250"/>
+        <polyline class="rline" id="tripLine" points=""/><circle id="tripDot" r="7" fill="#FF8B6E" stroke="#fff" stroke-width="3" cx="-20" cy="-20"/></svg>
+      <span class="rchip" id="tripChip">Phone signal</span>
+      <div class="tcap"><div><h2 id="stH">INFANT NOT PRESENT</h2><p id="stP">No weight and no buckle</p></div><div class="ic" id="stIc"></div></div>
+    </div>
+    <div class="duo">
+      <div class="tile"><small>Seat load</small><b id="tW">0.00 kg</b><div class="meter"><i id="mW"></i><u id="mWt"></u></div><small id="tWt" style="margin-top:6px">Threshold 2.5 kg</small></div>
+      <div class="tile"><small>Buckle</small><b id="tB">Open</b><small style="margin-top:6px">GPIO8 switch</small></div>
+    </div>
+    <div class="glass"><div class="bub"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M5 9a10 10 0 0 1 14 0M8 12.5a5.5 5.5 0 0 1 8 0"/><circle cx="12" cy="16.5" r="1.6" fill="#fff"/></svg></div>
+      <div style="flex:1"><small>Caregiver phone</small><b id="tN">—</b> <span id="tR" style="font-size:14px;opacity:.9">—</span><div class="meter"><i id="mR"></i><u id="mRt"></u></div><small id="tRt" style="margin-top:6px">Near if ≥ −66 dBm</small></div></div>
+    <div class="glass deep"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="5"/><circle id="ring" cx="22" cy="22" r="18" fill="none" stroke="#FFB199" stroke-width="5" stroke-dasharray="113.1" stroke-dashoffset="113.1" transform="rotate(-90 22 22)"/></svg>
+      <div><small id="tmL">Away timer</small><b id="tmV">--:--</b></div></div>
+    <div class="acts"><button class="btn red" id="bReset">Reset alarm</button></div>
+    <div class="msg" id="pMsg"></div>
+  </div>
+  <div class="pg" data-pg="results">
+    <div class="rng" role="group" aria-label="Time range"><button data-r="300000">5 min</button><button data-r="1800000" class="on">30 min</button><button data-r="0">All</button></div>
+    <div class="stats">
+      <div class="tile"><small>Infant monitored</small><b id="rsMon">0:00</b></div>
+      <div class="tile"><small>Alarms</small><b id="rsAl">0</b></div>
+      <div class="tile"><small>Longest away</small><b id="rsAw">0:00</b></div>
+      <div class="tile"><small>Average signal</small><b id="rsRs">—</b></div>
+    </div>
+    <div class="chart" id="chW"><h4>Seat load (kg)</h4><div class="cs">Filtered load cell reading. Dashed line: infant threshold.</div><div class="cv"></div><div class="tip"></div></div>
+    <div class="chart" id="chR"><h4>Caregiver phone signal (dBm)</h4><div class="cs">BLE RSSI. Above the dashed line counts as near (about 2 m).</div><div class="cv"></div><div class="tip"></div></div>
+    <div class="chart" id="chS"><h4>Seat state over time</h4><div class="cs">Each colour band is one state. The red band underneath marks the alarm.</div><div class="cv"></div><div class="tip"></div>
+      <div class="lg"><span><i style="background:var(--off)"></i>Not present</span><span><i style="background:var(--safe)"></i>Present</span><span><i style="background:var(--warn)"></i>Not secured</span><span><i style="background:var(--info)"></i>Buckled, no infant</span><span><i style="background:var(--bad)"></i>Alarm</span></div>
+      <details class="tbl"><summary>Show as a table</summary><div id="sTbl"></div></details></div>
+    <p class="note" style="margin:10px 18px 0">Results are recorded while this page is open (one point per second of app time). In Simulation mode the time follows the simulation clock.</p>
+  </div>
+  <div class="pg" data-pg="alerts">
+    <h3>Saved alerts</h3>
+    <div class="evl" id="evList"></div>
+    <h3>Live activity</h3>
+    <div class="log" id="log" aria-live="polite"></div>
+  </div>
+  <div class="pg" data-pg="settings">
+    <div class="panel prof"><div class="avatar" id="pAv">A</div><div style="flex:1"><b id="pName">Profile</b><div class="note">Signed in on this phone</div></div><button class="btn ghost" id="bOut" style="min-height:38px;padding:6px 12px">Sign out</button></div>
+    <h3>Thresholds</h3>
+    <div class="set">
+      <div><label for="sThr">Weight threshold (kg)</label><input type="number" id="sThr" step="0.1" min="0.5" max="15" value="2.5"></div>
+      <div><label for="sQ">Near threshold (dBm)</label><input type="number" id="sQ" step="1" min="-100" max="-35" value="-66"></div>
+      <div><label for="sD">Away delay (minutes)</label><input type="number" id="sD" step="1" min="1" max="60" value="30"></div>
+      <div><label for="sBz">Buzzer pattern</label><select id="sBz"><option value="0">60 s on / 30 s off</option><option value="1">Continuous</option></select></div>
+    </div>
+    <div class="panel"><button class="btn ghost" id="bCal" style="width:100%">Use current RSSI as the 2 m threshold</button>
+    <p class="note" style="margin:10px 0 0">Stand 2 m from the seat with the phone in your pocket, wait 10 s, then press the button. In Real BLE mode the new values are sent to the ESP32. Away delay and buzzer pattern are set in the firmware there.</p></div>
+    <div class="panel"><button class="btn ghost" id="bClr" style="width:100%">Clear saved results and alerts</button></div>
+  </div>
+  </div>
+  <nav class="tabbar" aria-label="App sections">
+    <button data-go="home" class="on"><svg><use href="#icHome"/></svg>Home</button>
+    <button data-go="results"><svg><use href="#icChart"/></svg>Results</button>
+    <button data-go="alerts"><svg><use href="#icBell"/></svg>Alerts</button>
+    <button data-go="settings"><svg><use href="#icGear"/></svg>Settings</button>
+  </nav>
+  <div class="alarm" id="alarm" role="alertdialog" aria-label="Alarm">
+    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17v.5"/></svg>
+    <h2>INFANT LEFT IN CAR SEAT</h2>
+    <p id="alP">The caregiver has been away for 30 minutes. Go back to the car now.</p>
+    <button class="btn" id="bReset2">Reset alarm</button>
+    <p id="alM" style="font-size:14px"></p>
+  </div>
+</div></div>
+</template>
+
+<script>
+{const h=document.querySelector('.split');if(h){let i=0;h.innerHTML=h.textContent.split(' ').map(w=>'<span class="w" aria-hidden="true">'+[...w].map(c=>'<span class="c" style="--i:'+(i++)+'">'+c+'</span>').join('')+'</span>').join(' ')}
+const t=document.getElementById('typeLine');if(t){const txt=t.dataset.text,cur=document.createElement('span');cur.className='cur';
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){t.textContent=txt}else{let n=0;const node=document.createTextNode('');t.append(node,cur);setTimeout(function step(){node.data=txt.slice(0,++n);if(n<txt.length)setTimeout(step,24+Math.random()*30);else setTimeout(()=>cur.remove(),2400)},900)}}}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const UUID={svc:'2f72225d-306f-49e0-a877-0afe9a40b7b9',st:'bf32d2b2-cc7c-4d2e-a97d-6f351fd17e1e',cmd:'2bd5c498-ad0a-4393-8d39-15ea44171e90'};
+const SEATS=[
+ {h:'INFANT NOT PRESENT',p:'No weight and no buckle',ic:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>'},
+ {h:'INFANT PRESENT',p:'Buckle secured and load above threshold',ic:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m5 12 5 5 9-10"/></svg>'},
+ {h:'INFANT NOT SECURED',p:'Weight detected but buckle open',ic:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 6v8M12 18v.5"/></svg>'},
+ {h:'BUCKLED – NO INFANT',p:'Buckle secured but no weight',ic:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="9" width="14" height="8" rx="2"/><path d="M9 9V7a3 3 0 0 1 6 0v2"/></svg>'}];
+let mode='sim';
+const delayMs=()=>(mode==='wokwi'?1:cfg.delayMin)*60000;
+
+/* ---------- phone UI (mounted in Simulator or Phone app tab) ---------- */
+const tpl=$('phoneTpl').content.firstElementChild;const phone=tpl.cloneNode(true);
+const P=s=>phone.querySelector('#'+s);
+function mountPhone(v){(v==='phone'?$('phoneSlot2'):$('phoneSlot')).appendChild(phone)}
+
+/* ---------- shared settings ---------- */
+const cfg={thr:2.5,q:-66,delayMin:30,cont:0};
+try{Object.assign(cfg,JSON.parse(localStorage.getItem('seatcfg2')||'{}'))}catch(e){}
+function saveCfg(){try{localStorage.setItem('seatcfg2',JSON.stringify(cfg))}catch(e){}}
+P('sThr').value=cfg.thr;P('sQ').value=cfg.q;P('sD').value=cfg.delayMin;P('sBz').value=cfg.cont;
+
+/* ---------- log ---------- */
+function fmt(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000);return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(n=>String(n).padStart(2,'0')).join(':')}
+function log(t){const d=document.createElement('div');const sp=document.createElement('span');sp.textContent=mode==='sim'?fmt(E.t):new Date().toLocaleTimeString();d.append(sp,document.createTextNode(t));P('log').prepend(d);while(P('log').children.length>60)P('log').lastChild.remove()}
+
+/* ---------- sound (Web Audio, starts only after a click) ---------- */
+let ac=null,soundOn=false,osc=null,gain=null;
+function setSound(on){soundOn=on;$('snd').textContent=on?'On':'Off';if(on&&!ac){try{ac=new AudioContext();osc=ac.createOscillator();gain=ac.createGain();osc.type='square';osc.frequency.value=2300;gain.gain.value=0;osc.connect(gain).connect(ac.destination);osc.start()}catch(e){}}}
+function beep(on){if(!gain)return;gain.gain.setTargetAtTime(on&&soundOn?0.06:0,ac.currentTime,0.01)}
+
+/* ===================== VIRTUAL ESP32 (same logic as firmware) ===================== */
+const E={t:0,wRaw:0,wF:0,buckle:false,dist:1,rssi:-100,rssiF:-100,haveR:false,near:false,adv:false,conn:false,alarm:0,awayStart:0,buzz:false,phase:0,seat:0};
+function gauss(){let u=Math.random()||1e-9,v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+const cleared=()=>!E.buckle&&E.wF<cfg.thr;
+function espReset(src){
+  if(E.alarm!==2){return {ok:false,m:'No alarm is active.'}}
+  if(cleared()){espClear(src==='app'?'Alarm reset from the app':'Alarm reset with the manual button');return {ok:true,m:'Alarm reset.'}}
+  return {ok:false,m:'Reset refused: unfasten the buckle and lift the infant first (buckle open and no weight).'}}
+function espClear(why){E.alarm=0;E.buzz=false;log(why)}
+function espTick(dt){
+  E.t+=dt;
+  E.wF=0.25*E.wRaw+0.75*E.wF; if(Math.abs(E.wF-E.wRaw)<0.005)E.wF=E.wRaw;
+  const heavy=E.wF>=cfg.thr, prev=E.seat;
+  E.seat=E.buckle&&heavy?1:heavy?2:E.buckle?3:0;
+  if(prev!==E.seat)log('Seat: '+SEATS[E.seat].h);
+  // BLE link: phone can stay connected up to about 12 m (RSSI > -90)
+  const raw=-59-22*Math.log10(Math.max(E.dist,0.1))+gauss()*3, inRange=raw>-92;
+  // BLE starts only when INFANT PRESENT; the session lasts until the seat is empty and no alarm is active
+  if(E.seat===1&&!E.sess){E.sess=true}
+  if(E.sess&&E.seat===0&&E.alarm===0){E.sess=false;if(E.conn){E.conn=false;E.fin=true;log('Seat empty: monitoring session ended, BLE disconnected')}}
+  if(E.sess&&!E.adv&&!E.conn){E.adv=true;log('ESP32 starts BLE advertising')}
+  if(!E.sess&&E.adv){E.adv=false;log('ESP32 stops advertising (seat empty)')}
+  if(E.adv&&!E.conn&&inRange){E.conn=true;E.adv=false;E.haveR=false;log('Phone connected over BLE')}
+  if(E.conn&&!inRange){E.conn=false;E.haveR=false;log('BLE link lost (phone out of range)')}
+  if(E.conn){E.rssi=Math.round(raw);E.rssiF=E.haveR?0.25*raw+0.75*E.rssiF:raw;E.haveR=true;
+    if(E.near&&E.rssiF<cfg.q-3)E.near=false;else if(!E.near&&E.rssiF>=cfg.q)E.near=true}
+  else{E.near=false;E.rssiF=-100}
+  const D=cfg.delayMin*60000;
+  if(E.alarm===0){if(E.seat===1&&!E.near){E.alarm=1;E.awayStart=E.t;log('Caregiver away: '+cfg.delayMin+' min timer started')}}
+  else if(E.alarm===1){if(E.seat!==1||E.near){E.alarm=0;log(E.near?'Caregiver is near: timer cancelled':'Timer cancelled')}
+    else if(E.t-E.awayStart>=D){E.alarm=2;E.phase=E.t;E.buzz=true;log('ALARM: buzzer ON, LED blinking, phone alerted')}}
+  else{ if(E.near&&cleared()){espClear('Auto reset: caregiver near, buckle open, no weight');}
+    else{
+      if(+cfg.cont)E.buzz=true;else{const c=(E.t-E.phase)%90000;E.buzz=c<60000}}}
+}
+/* status the ESP32 would notify over BLE */
+function espStatus(){return {S:E.seat,W:E.wF,B:E.buckle?1:0,R:E.haveR?Math.round(E.rssiF):-127,N:E.near?1:0,A:E.alarm,T:E.alarm===1?(cfg.delayMin*60000-(E.t-E.awayStart))/1000:0,H:cfg.thr,Q:cfg.q}}
+
+/* ===================== PHONE APP STATE ===================== */
+const A={st:null,connected:false,adv:false,lastNear:0,lastSeat:0,lostAt:0,localAlarm:false};
+function now(){return mode==='sim'?E.t:Date.now()}
+function onStatus(s){
+  const prevA=A.st?A.st.A:0, prevN=A.st?A.st.N:0;
+  A.st=s;A.lastSeat=s.S;if(s.N)A.lastNear=now();
+  if(s.N&&!prevN&&s.S===1)log('Phone: caregiver is near');
+  if(s.A===2&&prevA!==2&&mode==='ble')log('ALARM from car seat');
+  A.localAlarm=false;
+}
+function phoneAlarm(){ // ESP alarm when connected; phone's own timer when the link is lost
+  if(A.connected)return A.st&&A.st.A===2;
+  if(!A.st)return false;
+  if(A.st.A===2)return true;
+  return A.st.S===1&&now()-A.lastNear>=delayMs();
+}
+
+/* ===================== RENDER ===================== */
+let lastSeat=-1;
+const LIVE=['var(--off)','var(--safe)','var(--warn)','var(--info)'],LIVET=['Seat empty','Infant present and buckled','Infant not secured','Buckled, no infant'];
+function render(){
+  const s=A.st, al=phoneAlarm();
+  P('pMode').textContent=mode==='sim'?'Simulation':mode==='wokwi'?'Wokwi':'Real BLE';
+  P('wkBox').style.display=mode==='wokwi'?'':'none';
+  // connection
+  let dot='var(--off)',t='Waiting for car seat',sub='ESP32 starts BLE when an infant is detected';
+  if(A.connected){dot='var(--safe)';t='Connected to InfantSeat-C3';sub=mode!=='wokwi'?'BLE link active':wk.role==='cg'?'Live from Wokwi · this phone sends the distance':'Live from Wokwi · monitor screen'}
+  else if(s&&s.S===0&&s.A===0){dot='var(--off)';t='Monitoring ended';sub='Seat empty. The ESP32 starts BLE again when an infant is detected.'}
+  else if(s){dot='var(--bad)';t='Connection lost';sub='Phone out of range or seat powered off. Using last known state.'}
+  else if(A.adv){dot='var(--info)';t='Car seat found';sub='ESP32 is advertising'}
+  if(mode==='ble'&&!A.connected&&!s){t='Not connected';sub='Press Connect and choose InfantSeat-C3'}
+  if(mode==='wokwi'&&!A.connected&&!s){t=A.adv?'Car seat found':'Waiting for car seat';sub=wk.on?'Linked to Wokwi. The ESP32 starts the link when INFANT PRESENT is detected.':'Enter the pairing code and press Link'}
+  P('cDot').style.background=dot;P('cTxt').textContent=t;P('cSub').textContent=sub;
+  P('bConn').style.display=mode==='ble'?'':'none';P('bConn').textContent=A.connected?'Disconnect':'Connect';
+  const seat=s?s.S:0;
+  P('stCard').className='trip s'+seat+(seat!==lastSeat&&lastSeat>=0?' swap':'');if(seat!==lastSeat){if(lastSeat>=0)setTimeout(()=>P('stCard').classList.remove('swap'),700);lastSeat=seat}
+  {const R=document.documentElement;R.dataset.seat=seat;R.dataset.link=A.connected?1:0;R.dataset.alarm=al?1:0;R.style.setProperty('--live',al?'var(--bad)':LIVE[seat]);const lt=al?'Alarm: infant left in the car seat':seat===1?(A.connected&&s&&!s.N?'Infant present, caregiver away':'Infant present and buckled'):LIVET[seat];const L=document.getElementById('liveTxt');if(L&&L.textContent!==lt)L.textContent=lt}
+  P('stIc').innerHTML=SEATS[seat].ic;P('stH').textContent=SEATS[seat].h;P('stP').textContent=SEATS[seat].p;
+  const w=s?s.W:0,thr=s?s.H:cfg.thr;
+  P('tW').textContent=w.toFixed(2)+' kg';P('mW').style.width=Math.min(100,w/20*100)+'%';P('mWt').style.left=Math.min(100,thr/20*100)+'%';P('tWt').textContent='Threshold '+(+thr).toFixed(1)+' kg';
+  P('tB').textContent=s?(s.B?'Secured':'Open'):'—';
+  const r=s&&A.connected&&s.R>-127?s.R:null,q=s?s.Q:cfg.q;
+  P('tR').textContent=r===null?'—':r+' dBm';
+  P('mR').style.width=r===null?'0%':Math.max(0,Math.min(100,(r+100)/70*100))+'%';P('mR').style.background=r!==null&&r>=q?'#9FF3D2':'#FFC9A8';
+  P('mRt').style.left=Math.max(0,Math.min(100,(q+100)/70*100))+'%';P('tRt').textContent='Near if ≥ '+q+' dBm';
+  const ended=s&&!A.connected&&s.S===0&&s.A===0;
+  P('tN').textContent=!s||ended?'—':A.connected?(s.N?'Near':'Away'):'Away (no link)';
+  P('tN').style.color=!s||ended?'':A.connected&&s.N?'#B8FFE6':'#FFD0D6';
+  // timer
+  const D=mode==='sim'?cfg.delayMin*60000:delayMs();let left=null,lab='Away timer';
+  if(al){lab='ALARM ACTIVE';left=0}
+  else if(A.connected&&s&&s.A===1){left=s.T*1000;lab='Alarm in'}
+  else if(!A.connected&&s&&s.S===1){left=D-(now()-A.lastNear);lab='Alarm in (phone timer)'}
+  P('tmL').textContent=lab;P('tmV').textContent=left===null?'--:--':fmt(left);
+  P('ring').style.strokeDashoffset=left===null?113.1:113.1*Math.max(0,Math.min(1,left/D));
+  P('ring').style.stroke=al?'#FF5D6C':'#FFB199';
+  P('alarm').classList.toggle('on',al);
+  P('alP').textContent='The infant is still in the car seat and the caregiver has been away for '+(mode==='wokwi'?'1 minute (demo)':cfg.delayMin+' minutes')+'. Go back to the car now.';
+  const ph=Math.floor(performance.now()/400)%2===0;beep((al&&ph)||(mode==='sim'&&E.alarm===2&&E.buzz&&!ph));
+  try{if(al&&navigator.vibrate&&Math.floor(performance.now()/1000)%2===0)navigator.vibrate(400)}catch(e){}
+}
+
+/* ===================== CIRCUIT DRAWING ===================== */
+function circ(){
+  const ledOn=E.alarm===2, bz=E.buzz&&E.alarm===2, bk=E.buckle, ble=E.adv||E.conn;
+  const hi='#16b388',lo='var(--mute)';
+  const wire=(pts,c,on)=>`<polyline points="${pts}" fill="none" stroke="${c}" stroke-width="${on?4:3}" stroke-linejoin="round" stroke-linecap="round" opacity="${on?1:.75}"/>`;
+  const pin=(x,y,l,anchor)=>`<circle cx="${x}" cy="${y}" r="4" fill="#d9b44a"/><text x="${anchor==='end'?x-8:x+8}" y="${y+4}" font-size="11" fill="#e8edf0" text-anchor="${anchor}">${l}</text>`;
+  let s='';
+  // wires (drawn first)
+  s+=wire('300,160 250,160 250,112 214,112','#e5322b')+wire('300,190 240,190 240,124 214,124','#6B7398')+wire('300,220 230,220 230,136 214,136','#16b388')+wire('300,250 222,250 222,148 214,148','#2f7de1');
+  s+=wire('300,310 200,310 200,384','#a05ad8')+wire('160,384 120,384 120,458 330,458 330,350','#6B7398');
+  s+=wire('460,170 560,170 560,96','#e8920c',bz)+wire('460,330 690,330 690,96 610,96','#6B7398');
+  s+=wire('460,230 520,230','#a05ad8',ledOn)+wire('580,230 620,230','#a05ad8',ledOn)+wire('664,230 690,230','#6B7398');
+  s+=wire('460,300 560,300 560,376','#e8c00c',bk)+wire('620,376 690,376 690,330','#6B7398');
+  // load cell + HX711
+  s+=`<rect x="20" y="70" width="90" height="70" rx="8" fill="#b9c2c8" stroke="#7c878f"/><rect x="34" y="94" width="62" height="20" rx="4" fill="#8a949c"/><text x="65" y="60" font-size="12" text-anchor="middle" fill="currentColor">Load cell 20 kg</text><text x="65" y="160" font-size="12" text-anchor="middle" fill="currentColor" font-weight="700">${E.wRaw.toFixed(1)} kg</text>`;
+  s+=['#e5322b','#6B7398','#fff','#16b388'].map((c,i)=>wire(`110,${92+i*9} 140,${92+i*9}`,c)).join('');
+  s+=`<rect x="140" y="80" width="74" height="84" rx="6" fill="#1f7a46"/><text x="177" y="98" font-size="12" text-anchor="middle" fill="#fff" font-weight="700">HX711</text>`;
+  s+=[['VCC',112],['GND',124],['DT',136],['SCK',148]].map(([l,y])=>`<text x="208" y="${y+4}" font-size="9" text-anchor="end" fill="#d9f2e3">${l}</text>`).join('');
+  // ESP32-C3 board
+  s+=`<rect x="300" y="120" width="160" height="250" rx="10" fill="#1d2329" stroke="#3a434b"/><rect x="345" y="150" width="70" height="70" rx="6" fill="#59636b"/><text x="380" y="182" font-size="12" text-anchor="middle" fill="#fff" font-weight="700">ESP32</text><text x="380" y="198" font-size="12" text-anchor="middle" fill="#fff" font-weight="700">-C3</text>`;
+  s+=pin(300,160,'3V3','start')+pin(300,190,'GND','start')+pin(300,220,'GPIO4','start')+pin(300,250,'GPIO5','start')+pin(300,310,'GPIO3','start');
+  s+=pin(460,170,'GPIO6','end')+pin(460,230,'GPIO7','end')+pin(460,300,'GPIO8','end')+pin(460,330,'GND','end');
+  s+=`<rect x="365" y="96" width="30" height="24" fill="#59636b"/>`;
+  if(ble)for(let i=1;i<=3;i++)s+=`<path class="wave" style="animation-delay:${i*.25}s" d="M${380-i*14} ${92-i*6} Q380 ${78-i*12} ${380+i*14} ${92-i*6}" fill="none" stroke="#2f7de1" stroke-width="3"/>`;
+  s+=`<text x="380" y="40" font-size="12" text-anchor="middle" fill="currentColor" font-weight="700">BLE: ${E.conn?'connected':E.adv?'advertising':'off'}</text>`;
+  // reset button
+  s+=`<g id="gBtn" style="cursor:pointer" tabindex="0" role="button" aria-label="Manual reset button"><rect x="140" y="356" width="100" height="90" fill="transparent"/><rect x="160" y="366" width="60" height="36" rx="6" fill="#3a434b"/><circle cx="190" cy="384" r="12" fill="#a05ad8"/><text x="190" y="424" font-size="12" text-anchor="middle" fill="currentColor">Reset button</text><text x="190" y="440" font-size="11" text-anchor="middle" fill="var(--mute)">(click)</text></g>`;
+  // buzzer
+  s+=`<circle cx="585" cy="80" r="26" fill="#1d2329"/><circle cx="585" cy="80" r="6" fill="#59636b"/><text x="585" y="40" font-size="12" text-anchor="middle" fill="currentColor">Active buzzer</text>`;
+  if(bz)for(let i=1;i<=2;i++)s+=`<path class="wave" style="animation-delay:${i*.3}s" d="M${618+i*10} ${62} Q${630+i*12} 80 ${618+i*10} 98" fill="none" stroke="#e8920c" stroke-width="3"/>`;
+  // LED + resistor
+  s+=`<rect x="520" y="222" width="60" height="16" rx="5" fill="#d8c29a"/><text x="550" y="256" font-size="11" text-anchor="middle" fill="currentColor">220 Ω</text>`;
+  s+=`<circle cx="642" cy="230" r="${ledOn?20:14}" fill="${ledOn?'rgba(229,50,43,.35)':'none'}" class="${ledOn?'blink':''}"/><circle cx="642" cy="230" r="13" fill="${ledOn?'#ff3b30':'#7a2622'}" stroke="#4a1512" class="${ledOn?'blink':''}"/><text x="642" y="268" font-size="12" text-anchor="middle" fill="currentColor">LED</text>`;
+  // buckle switch
+  s+=`<g id="gBk" style="cursor:pointer" tabindex="0" role="button" aria-label="Buckle switch"><rect x="500" y="350" width="180" height="88" fill="transparent"/><rect x="560" y="356" width="60" height="40" rx="6" fill="#3a434b"/><line x1="572" y1="384" x2="${bk?608:600}" y2="${bk?384:366}" stroke="#e8c00c" stroke-width="4" stroke-linecap="round"/><text x="590" y="414" font-size="12" text-anchor="middle" fill="currentColor">Buckle switch: ${bk?'SECURED':'OPEN'}</text><text x="590" y="430" font-size="11" text-anchor="middle" fill="var(--mute)">NO→GPIO8, COM→GND (click)</text></g>`;
+  s+=`<text x="20" y="24" font-size="11" text-anchor="start" fill="var(--mute)">GPIO8 = ${bk?'LOW':'HIGH'} · GPIO6 = ${bz?'HIGH':'LOW'} · GPIO7 = ${ledOn?'HIGH':'LOW'}</text>`;
+  $('circ').innerHTML=s;
+  $('gBtn').onclick=manualReset;
+  $('gBtn').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();manualReset()}};
+  $('gBk').onclick=toggleBuckle;$('gBk').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleBuckle()}};
+}
+function toggleBuckle(){E.buckle=!E.buckle;log('Buckle '+(E.buckle?'secured':'opened'))}
+function manualReset(){const r=espReset('button');log('Manual button: '+r.m);P('pMsg').textContent=''}
+
+/* ===================== SIM LOOP ===================== */
+let lastT=performance.now(),lastSig='';
+function loop(){
+  const t=performance.now(),dt=Math.min(250,t-lastT);lastT=t;
+  if(mode==='sim'){
+    const sp=+$('spd').value,n=Math.max(1,Math.round(dt/100));for(let i=0;i<n;i++)espTick(dt/n*sp);
+    A.adv=E.adv;
+    if(E.fin){E.fin=false;onStatus(espStatus());A.connected=false}
+    if(E.conn){if(!A.connected){A.connected=true}onStatus(espStatus())}else if(A.connected){A.connected=false;log('Phone: link lost, phone runs its own away timer')}
+    $('clk').textContent=fmt(E.t);$('bleS').textContent=E.conn?'connected':E.adv?'advertising':'idle';
+    const sig=[E.alarm===2,E.buzz,E.buckle,E.adv,E.conn,E.wRaw].join();if(sig!==lastSig){lastSig=sig;circ()}
+  }
+  render();
+}
+setInterval(loop,200);
+
+/* ===================== RESET FROM PHONE ===================== */
+async function appReset(){
+  if(mode==='sim'){
+    if(!A.connected){P('pMsg').textContent='Not connected. Walk back to the car seat (within range) to reset.';return}
+    const r=espReset('app');P('pMsg').textContent=r.m;P('alM').textContent=r.ok?'':r.m;log('App reset: '+r.m);return}
+  if(!A.connected){P('pMsg').textContent='Not connected. Walk back to the car seat and reconnect to reset.';return}
+  const s=A.st;
+  if(mode==='wokwi'){if(s&&!(s.B===0&&s.W<s.H)){const m='Reset refused: unfasten the buckle and lift the infant first.';P('pMsg').textContent=m;P('alM').textContent=m;return}wkSend('RESET');P('pMsg').textContent='Reset sent to the Wokwi ESP32.';log('App: RESET sent');return}
+  if(s&&!(s.B===0&&s.W<s.H)){const m='Reset refused: unfasten the buckle and lift the infant first.';P('pMsg').textContent=m;P('alM').textContent=m;return}
+  await bleWrite('RESET');P('pMsg').textContent='Reset sent to the car seat.';log('App: RESET sent');
+}
+P('bReset').onclick=appReset;P('bReset2').onclick=appReset;
+
+/* ===================== SETTINGS ===================== */
+P('sThr').onchange=e=>{cfg.thr=Math.max(0.5,+e.target.value||2.5);saveCfg();if(mode==='ble')bleWrite('THR='+cfg.thr);if(mode==='wokwi')wkSend('THR='+cfg.thr);log('Weight threshold '+cfg.thr+' kg')};
+P('sQ').onchange=e=>{cfg.q=Math.round(+e.target.value||-66);saveCfg();if(mode==='ble')bleWrite('RSSI='+cfg.q);if(mode==='wokwi')wkSend('RSSI='+cfg.q);log('Near threshold '+cfg.q+' dBm')};
+P('sD').onchange=e=>{cfg.delayMin=Math.max(1,+e.target.value||30);saveCfg();log('Away delay '+cfg.delayMin+' min')};
+P('sBz').onchange=e=>{cfg.cont=+e.target.value;saveCfg()};
+P('bCal').onclick=()=>{const s=A.st;if(!A.connected||!s||s.R<=-127){P('pMsg').textContent='Connect first so there is an RSSI reading.';return}
+  cfg.q=s.R;P('sQ').value=cfg.q;saveCfg();if(mode==='ble')bleWrite('RSSI='+cfg.q);if(mode==='wokwi')wkSend('RSSI='+cfg.q);P('pMsg').textContent='Near threshold set to '+cfg.q+' dBm.';log('Calibrated: near threshold '+cfg.q+' dBm')};
+
+/* ===================== SIM CONTROLS ===================== */
+$('wIn').oninput=e=>{E.wRaw=+e.target.value;$('wV').textContent=E.wRaw.toFixed(1)+' kg'};
+$('dIn').oninput=e=>{E.dist=+e.target.value;$('dV').textContent=E.dist.toFixed(1)+' m'};
+const setW=v=>{$('wIn').value=v;$('wIn').oninput({target:$('wIn')})},setD=v=>{$('dIn').value=v;$('dIn').oninput({target:$('dIn')})};
+setW(0);setD(1);
+$('scA').onclick=()=>{setD(1);setW(4.2);E.buckle=true;log('Scenario: baby placed and buckled, caregiver 1 m away')};
+$('scB').onclick=()=>{setD(8);log('Scenario: caregiver walks 8 m away')};
+$('scC').onclick=()=>{setD(1);E.buckle=false;setW(0);log('Scenario: caregiver returns, opens buckle, lifts baby')};
+$('snd').onclick=()=>setSound(!soundOn);
+
+/* ===================== REAL BLE (Web Bluetooth) ===================== */
+let dev=null,cmdChar=null,retry=null;
+function parse(txt){const o={};txt.split(';').forEach(kv=>{const i=kv.indexOf('=');if(i>0)o[kv.slice(0,i)]=kv.slice(i+1)});
+  return {S:+o.S||0,W:+o.W||0,B:+o.B||0,R:o.R===undefined?-127:+o.R,N:+o.N||0,A:+o.A||0,T:+o.T||0,H:+o.H||cfg.thr,Q:+o.Q||cfg.q,L:+o.L||0,X:+o.X||0,E:o.E||''}}
+const EV={SESSION_END:'Seat empty: monitoring session ended',RESET_DENIED:'Reset refused by the seat: buckle still secured or weight still detected',RESET_APP:'Alarm reset from the app',RESET_BUTTON:'Alarm reset with the manual button',AUTO_RESET:'Auto reset: caregiver near, buckle open, no weight',ALARM:'ALARM: buzzer 60 s on / 30 s off, LED blinking',AWAY:'Caregiver away: timer started',NEAR:'Caregiver is near: timer cancelled',NO_ALARM:'No alarm is active'};
+function bleSupportMsg(){
+  if(!('bluetooth' in navigator))return 'This browser has no Web Bluetooth. Use Chrome on Android, Windows, macOS or ChromeOS. iPhone/iPad Safari does not support it.';
+  if(window.top!==window.self)return 'Bluetooth is usually blocked when this page runs inside another page (such as the Claude preview). Open the standalone app file (index.html) on its own https:// address. See the manual, section 6.';
+  return '';
+}
+async function bleConnect(){
+  if(A.connected&&dev){clearInterval(retry);retry=null;dev.gatt.disconnect();return}
+  const m=bleSupportMsg();if(m&&!('bluetooth' in navigator)){P('pMsg').textContent=m;return}
+  try{
+    dev=await navigator.bluetooth.requestDevice({filters:[{services:[UUID.svc]}]});
+    dev.addEventListener('gattserverdisconnected',()=>{A.connected=false;log('BLE link lost: phone runs its own away timer');
+      if(!retry)retry=setInterval(async()=>{try{await gattSetup();clearInterval(retry);retry=null}catch(e){}},5000)});
+    await gattSetup();
+  }catch(e){P('pMsg').textContent='Bluetooth: '+e.message}
+}
+async function gattSetup(){
+  const srv=await dev.gatt.connect(),svc=await srv.getPrimaryService(UUID.svc);
+  const st=await svc.getCharacteristic(UUID.st);cmdChar=await svc.getCharacteristic(UUID.cmd);
+  st.addEventListener('characteristicvaluechanged',e=>{const s=parse(new TextDecoder().decode(e.target.value));if(s.E&&EV[s.E])log(EV[s.E]);if(s.E==='RESET_DENIED')P('alM').textContent=EV[s.E];onStatus(s)});
+  await st.startNotifications();A.connected=true;A.lastNear=Date.now();log('Connected to '+(dev.name||'car seat'));
+  await bleWrite('THR='+cfg.thr);await bleWrite('RSSI='+cfg.q);
+}
+async function bleWrite(t){if(!cmdChar||!A.connected)return;try{await cmdChar.writeValue(new TextEncoder().encode(t))}catch(e){P('pMsg').textContent='Write failed: '+e.message}}
+P('bConn').onclick=bleConnect;
+
+/* ===================== WOKWI LINK (MQTT over WebSocket) ===================== */
+const wk={on:false,cli:null,dist:1,code:'',last:0,timer:null,id:Math.random().toString(16).slice(2,10),role:'cg',rd:null};
+try{wk.role=localStorage.getItem('sg_role')||((matchMedia('(pointer:coarse)').matches||innerWidth<700)?'cg':'mon')}catch(e){}
+function wkUi(o){if(wk.cli&&wk.on)wk.cli.publish('seatguard/'+wk.code+'/ui',JSON.stringify(Object.assign({id:wk.id},o)))}
+function roleNote(){P('wkRoleN').textContent=wk.role==='cg'?'':(wk.rd!=null?"Caregiver's phone is about "+wk.rd.toFixed(1)+' m from the seat (simulated). ':'')+"This screen only watches the seat. The caregiver's phone sends the distance."}
+function setRole(r,quiet){wk.role=r;try{localStorage.setItem('sg_role',r)}catch(e){}
+  P('rCg').classList.toggle('on',r==='cg');P('rMon').classList.toggle('on',r!=='cg');
+  P('wkDBox').style.display=r==='cg'?'':'none';P('wkRoleN').style.display=r==='cg'?'none':'';roleNote();
+  if(r==='cg'&&!quiet)wkUi({claim:1});if(!quiet)log(r==='cg'?"This device is the caregiver's phone":'This device is a monitor screen')}
+P('rCg').onclick=()=>setRole('cg');P('rMon').onclick=()=>setRole('mon');setRole(wk.role,true);
+try{const c=localStorage.getItem('wkcode');if(c)P('wkCode').value=c}catch(e){}
+P('wkD').oninput=e=>{wk.dist=+e.target.value;P('wkDV').textContent=wk.dist.toFixed(1)+' m'};
+function wkSend(t){if(wk.cli&&wk.on)wk.cli.publish('seatguard/'+wk.code+'/cmd',t)}
+function wkLink(){
+  if(wk.cli){wk.cli.end(true);wk.cli=null;wk.on=false;clearInterval(wk.timer);P('wkGo').textContent='Link';P('wkS').textContent='Not linked';A.connected=false;return}
+  if(typeof mqtt==='undefined'){P('wkS').textContent='MQTT library missing.';return}
+  wk.code=P('wkCode').value.trim().replace(/[^A-Za-z0-9_-]/g,'');try{localStorage.setItem('wkcode',wk.code)}catch(e){}
+  P('wkS').textContent='Connecting to broker.hivemq.com…';
+  const cli=mqtt.connect(window.SEATGUARD_BROKER||'wss://broker.hivemq.com:8884/mqtt',{clientId:'seatguard-app-'+Math.random().toString(16).slice(2,10),reconnectPeriod:3000,connectTimeout:8000});
+  wk.cli=cli;P('wkGo').textContent='Unlink';
+  const fail=setTimeout(()=>{if(!wk.on)P('wkS').textContent='Cannot reach the broker. If this page is open inside a preview frame, open the standalone index.html instead (manual section 5b).'},9000);
+  cli.on('connect',()=>{clearTimeout(fail);wk.on=true;cli.subscribe('seatguard/'+wk.code+'/status');cli.subscribe('seatguard/'+wk.code+'/ui');if(wk.role==='cg')wkUi({claim:1});P('wkS').textContent='Linked to broker. Waiting for the Wokwi ESP32 (start the simulation)…';log('Linked to Wokwi broker, code '+wk.code)});
+  cli.on('close',()=>{wk.on=false});
+  cli.on('message',(t,msg)=>{const txt=new TextDecoder().decode(msg);
+    if(t.endsWith('/ui')){let o;try{o=JSON.parse(txt)}catch(e){return}if(!o||o.id===wk.id)return;
+      if(o.claim&&wk.role==='cg'){setRole('mon',true);log("Another device is now the caregiver's phone. This one is a monitor screen.")}
+      if(typeof o.d==='number'){wk.rd=o.d;if(wk.role!=='cg')roleNote()}return}
+    const s=parse(txt);wk.last=Date.now();
+    P('wkS').textContent='Wokwi ESP32 online · link '+(s.L?'active':'inactive');
+    if(s.E&&EV[s.E])log(EV[s.E]);if(s.E==='RESET_DENIED')P('alM').textContent=EV[s.E];
+    A.adv=s.X===1;
+    if(s.L===1){if(!A.connected)log('Phone linked to car seat');A.connected=true;onStatus(s)}
+    else{if(A.connected&&s.S!==0)log('Link lost: phone runs its own away timer');A.connected=false;if(s.E==='SESSION_END')onStatus(s)}});
+  clearInterval(wk.timer);
+  wk.timer=setInterval(()=>{if(!wk.on)return;if(Date.now()-wk.last>15000){P('wkS').textContent='Linked to broker. No data from the Wokwi ESP32. Is the simulation running with the same code?';if(A.connected){A.connected=false;log('Wokwi ESP32 silent: treated as link lost')}}
+    if(wk.role!=='cg')return;wkUi({d:wk.dist});const raw=-59-22*Math.log10(Math.max(wk.dist,0.1))+gauss()*3;if(raw>-92)wkSend('RX='+Math.round(raw))},1000);
+}
+P('wkGo').onclick=wkLink;
+
+
+/* ===================== TABS INSIDE THE PHONE ===================== */
+var curTab='home';
+function goTab(t){curTab=t;phone.querySelectorAll('.pg').forEach(p=>p.classList.toggle('on',p.dataset.pg===t));
+  phone.querySelectorAll('[data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===t));
+  P('stCard').parentElement.parentElement.scrollTop=0;
+  if(t==='results')drawResults();if(t==='alerts')drawEvents()}
+phone.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{goTab(b.dataset.go);if(b.dataset.go==='results'&&location.hash==='#phone')history.replaceState(null,'','#results')});
+
+/* ===================== RESULTS: HISTORY ===================== */
+const H=[];let lastSample=-1e15,rangeMs=1800000,lastDraw=0;
+function sample(){const t=now();if(t-lastSample<1000)return;lastSample=t;const s=A.st,al=phoneAlarm();
+  H.push({t,w:s?+s.W:0,r:(s&&A.connected&&s.R>-127)?+s.R:null,s:s?s.S:0,a:al?1:0,n:s&&A.connected&&s.N?1:0});
+  if(H.length>7200)H.splice(0,H.length-7200)}
+function resetHist(){H.length=0;lastSample=-1e15}
+const tl=t=>mode==='sim'?fmt(t):new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+function dur(ms){const s=Math.round(ms/1000),h=Math.floor(s/3600),m=Math.floor(s/60)%60,x=s%60;return h?h+':'+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0'):m+':'+String(x).padStart(2,'0')}
+function inRange(){if(!H.length)return [];const end=H[H.length-1].t;return rangeMs?H.filter(p=>p.t>=end-rangeMs):H.slice()}
+phone.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{rangeMs=+b.dataset.r;phone.querySelectorAll('[data-r]').forEach(x=>x.classList.toggle('on',x===b));drawResults()});
+
+const NS='http://www.w3.org/2000/svg';
+function frame(box){const W=Math.max(260,Math.round(box.querySelector('.cv').clientWidth||300));return {W,L:36,R:10,T:12,B:24}}
+function lineChart(id,pts,o){
+  const box=P(id),cv=box.querySelector('.cv'),tip=box.querySelector('.tip'),f=frame(box),Hh=o.h||150,pw=f.W-f.L-f.R,ph=Hh-f.T-f.B;
+  if(pts.length<2){cv.innerHTML='<div class="empty" style="margin:6px 0">No data yet. Start a scenario or link the car seat, then come back here.</div>';return}
+  const t0=pts[0].t,t1=pts[pts.length-1].t||t0+1,X=t=>f.L+(t-t0)/Math.max(1,t1-t0)*pw,Y=v=>f.T+(1-(Math.max(o.min,Math.min(o.max,v))-o.min)/(o.max-o.min))*ph;
+  let g='<g class="grid">';o.ticks.forEach(v=>{g+=`<line x1="${f.L}" x2="${f.W-f.R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="ax" x="${f.L-6}" y="${Y(v)+3}" text-anchor="end">${v}</text>`});g+='</g>';
+  // break the line where the value is missing
+  let segs=[],cur=[];pts.forEach(p=>{if(p.v===null){if(cur.length)segs.push(cur);cur=[]}else cur.push(p)});if(cur.length)segs.push(cur);
+  let ln='',ar='';segs.forEach(s=>{const d=s.map((p,i)=>(i?'L':'M')+X(p.t).toFixed(1)+' '+Y(p.v).toFixed(1)).join('');ln+=`<path class="ln" d="${d}"/>`;
+    if(s.length>1)ar+=`<path class="ar" d="${d}L${X(s[s.length-1].t).toFixed(1)} ${f.T+ph}L${X(s[0].t).toFixed(1)} ${f.T+ph}Z"/>`});
+  const thr=o.thr!=null?`<line class="thr" x1="${f.L}" x2="${f.W-f.R}" y1="${Y(o.thr)}" y2="${Y(o.thr)}"/><text class="thrl" x="${f.W-f.R}" y="${Y(o.thr)-5}" text-anchor="end">${o.thrLabel}</text>`:'';
+  const last=[...pts].reverse().find(p=>p.v!==null);
+  const end=last?`<circle cx="${X(last.t)}" cy="${Y(last.v)}" r="4.5" fill="var(--brand)" stroke="#fff" stroke-width="2"/>`:'';
+  const xl=`<text class="ax" x="${f.L}" y="${Hh-6}">${tl(t0)}</text><text class="ax" x="${f.W-f.R}" y="${Hh-6}" text-anchor="end">${tl(t1)}</text>`;
+  cv.innerHTML=`<svg viewBox="0 0 ${f.W} ${Hh}" role="img" aria-label="${o.label}">${g}${ar}${thr}${ln}${end}${xl}<line class="xh" y1="${f.T}" y2="${f.T+ph}" x1="-9" x2="-9" visibility="hidden"/><circle class="xd" r="5" cx="-9" cy="-9" visibility="hidden" fill="var(--peach)" stroke="#fff" stroke-width="2"/><rect x="${f.L}" y="0" width="${pw}" height="${Hh}" fill="transparent"/></svg>`;
+  const svg=cv.firstChild,xh=svg.querySelector('.xh'),xd=svg.querySelector('.xd');
+  svg.onpointermove=e=>{const r=svg.getBoundingClientRect(),sx=(e.clientX-r.left)*f.W/r.width,tt=t0+(sx-f.L)/pw*(t1-t0);
+    let b=pts[0];for(const p of pts)if(Math.abs(p.t-tt)<Math.abs(b.t-tt))b=p;const x=X(b.t);
+    xh.setAttribute('x1',x);xh.setAttribute('x2',x);xh.setAttribute('visibility','visible');xd.setAttribute('visibility',b.v===null?'hidden':'visible');
+    if(b.v===null){xd.setAttribute('cx',-9)}else{xd.setAttribute('cx',x);xd.setAttribute('cy',Y(b.v))}
+    const br=box.getBoundingClientRect();tip.style.display='block';tip.style.left=(r.left-br.left+x*r.width/f.W)+'px';tip.style.top=(r.top-br.top+(b.v===null?f.T:Y(b.v))*r.height/Hh)+'px';
+    tip.textContent=tl(b.t)+' · '+(b.v===null?'no link':o.fmt(b.v))};
+  svg.onpointerleave=()=>{tip.style.display='none';xh.setAttribute('visibility','hidden');xd.setAttribute('visibility','hidden')};
+}
+const SCOL=['var(--off)','var(--safe)','var(--warn)','var(--info)'],SNAME=['Not present','Present','Not secured','Buckled, no infant'];
+function stateChart(pts){
+  const box=P('chS'),cv=box.querySelector('.cv'),tip=box.querySelector('.tip'),f=frame(box),Hh=74,pw=f.W-f.L-f.R;
+  if(pts.length<2){cv.innerHTML='<div class="empty" style="margin:6px 0">No data yet.</div>';P('sTbl').innerHTML='';return}
+  const t0=pts[0].t,t1=pts[pts.length-1].t,X=t=>f.L+(t-t0)/Math.max(1,t1-t0)*pw;
+  const runs=[];pts.forEach((p,i)=>{const l=runs[runs.length-1];if(l&&l.s===p.s&&l.a===p.a)l.e=p.t;else runs.push({s:p.s,a:p.a,b:p.t,e:p.t})});
+  runs.forEach((r,i)=>{if(runs[i+1])r.e=runs[i+1].b});
+  let s='';runs.forEach(r=>{const x=X(r.b),w=Math.max(1.5,X(r.e)-x);s+=`<rect x="${x}" y="10" width="${w}" height="26" rx="3" fill="${SCOL[r.s]}"/>`;if(r.a)s+=`<rect x="${x}" y="40" width="${w}" height="8" rx="3" fill="var(--bad)"/>`});
+  s+=`<text class="ax" x="${f.L-6}" y="27" text-anchor="end">Seat</text><text class="ax" x="${f.L-6}" y="47" text-anchor="end">Alarm</text><text class="ax" x="${f.L}" y="${Hh-6}">${tl(t0)}</text><text class="ax" x="${f.W-f.R}" y="${Hh-6}" text-anchor="end">${tl(t1)}</text>`;
+  cv.innerHTML=`<svg viewBox="0 0 ${f.W} ${Hh}" role="img" aria-label="Seat state timeline">${s}<rect x="${f.L}" y="0" width="${pw}" height="52" fill="transparent"/></svg>`;
+  const svg=cv.firstChild;
+  svg.onpointermove=e=>{const r=svg.getBoundingClientRect(),tt=t0+((e.clientX-r.left)*f.W/r.width-f.L)/pw*(t1-t0),run=runs.find(x=>tt>=x.b&&tt<=x.e)||runs[runs.length-1];
+    const br=box.getBoundingClientRect();tip.style.display='block';tip.style.left=(e.clientX-br.left)+'px';tip.style.top=(r.top-br.top+8)+'px';
+    tip.textContent=SNAME[run.s]+(run.a?' · ALARM':'')+' · '+dur(run.e-run.b)};
+  svg.onpointerleave=()=>{tip.style.display='none'};
+  P('sTbl').innerHTML='<table><tr><th>From</th><th>State</th><th>Lasted</th></tr>'+runs.slice(-12).reverse().map(r=>`<tr><td>${tl(r.b)}</td><td>${SNAME[r.s]}${r.a?' (alarm)':''}</td><td>${dur(r.e-r.b)}</td></tr>`).join('')+'</table>';
+}
+function drawResults(){
+  if(curTab!=='results')return;lastDraw=performance.now();
+  const pts=inRange();let mon=0,al=0,aw=0,awMax=0,rs=0,rn=0;
+  pts.forEach((p,i)=>{const q=pts[i-1],dt=q?Math.min(60000,p.t-q.t):0;
+    if(q&&p.s===1)mon+=dt;if(q&&p.a&&!q.a)al++;
+    if(p.s===1&&!p.n){aw+=dt;awMax=Math.max(awMax,aw)}else aw=0;
+    if(p.s===1&&p.r!==null){rs+=p.r;rn++}});
+  if(pts[0]&&pts[0].a)al++;
+  P('rsMon').textContent=dur(mon);P('rsAl').textContent=al;P('rsAw').textContent=dur(awMax);P('rsRs').textContent=rn?Math.round(rs/rn)+' dBm':'—';
+  const thr=A.st?+A.st.H:cfg.thr,q=A.st?+A.st.Q:cfg.q,wMax=Math.max(10,Math.ceil(Math.max(...pts.map(p=>p.w),thr)/5)*5);
+  lineChart('chW',pts.map(p=>({t:p.t,v:p.w})),{min:0,max:wMax,ticks:[0,wMax/2,wMax],thr,thrLabel:'Infant '+thr+' kg',fmt:v=>v.toFixed(2)+' kg',label:'Seat load over time'});
+  lineChart('chR',pts.map(p=>({t:p.t,v:p.r})),{min:-100,max:-40,ticks:[-100,-70,-40],thr:q,thrLabel:'Near '+q+' dBm',fmt:v=>Math.round(v)+' dBm',label:'Caregiver phone signal over time'});
+  stateChart(pts);
+}
+
+/* ===================== SAVED ALERTS ===================== */
+let EVS=[];try{EVS=JSON.parse(localStorage.getItem('sg_events')||'[]')}catch(e){}
+const EVK={alarm:['var(--bad)','!','Alarm'],reset:['var(--safe)','✓','Reset'],deny:['var(--warn)','×','Reset refused'],near:['var(--info)','●','Caregiver near'],away:['var(--warn)','→','Caregiver away']};
+function evKind(t){if(/refused/i.test(t))return 'deny';if(/^ALARM|ALARM from/.test(t))return 'alarm';if(/reset/i.test(t)&&!/^App reset: No alarm|No alarm/i.test(t))return 'reset';if(/caregiver is near/i.test(t))return 'near';if(/Caregiver away/i.test(t))return 'away';return ''}
+function addEv(t){const k=evKind(t);if(!k)return;const top=EVS[0];if(top&&top.x===t&&Date.now()-top.w<3000)return;
+  EVS.unshift({k,x:t,w:Date.now(),m:mode,c:mode==='sim'?fmt(E.t):''});EVS=EVS.slice(0,80);try{localStorage.setItem('sg_events',JSON.stringify(EVS))}catch(e){}if(curTab==='alerts')drawEvents()}
+function drawEvents(){const L=P('evList');if(!EVS.length){L.innerHTML='<div class="empty" style="margin:0">No alerts yet. Alarms, resets and caregiver near/away events are saved here.</div>';return}
+  L.innerHTML='';EVS.forEach(e=>{const k=EVK[e.k],d=document.createElement('div');d.className='ev';const i=document.createElement('i');i.style.background=k[0];i.textContent=k[1];
+    const tx=document.createElement('div');const b=document.createElement('b');b.textContent=k[2];const sm=document.createElement('small');
+    sm.textContent=new Date(e.w).toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' · '+(e.m==='sim'?'Simulation '+e.c:e.m==='wokwi'?'Wokwi':'Real BLE');
+    const p=document.createElement('div');p.className='note';p.textContent=e.x;tx.append(b,sm,p);d.append(i,tx);L.append(d)})}
+{const _log=log;log=function(t){_log(t);addEv(t)}}
+P('bClr').onclick=()=>{const b=P('bClr');if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Tap again to clear everything';setTimeout(()=>{b.dataset.arm='';b.textContent='Clear saved results and alerts'},4000);return}
+  EVS=[];try{localStorage.removeItem('sg_events')}catch(e){}resetHist();b.dataset.arm='';b.textContent='Cleared';drawEvents()};
+
+/* ===================== TRIP CARD LINE + GREETING ===================== */
+function tripDraw(){
+  const pts=H.slice(-48),line=P('tripLine'),dot=P('tripDot');
+  const v=pts.map((p,i)=>p.r===null?null:[20+i*(328/47),Math.round(132-(Math.max(-100,Math.min(-40,p.r))+100)/60*96)]).filter(Boolean);
+  line.setAttribute('points',v.map(p=>p.join(',')).join(' '));
+  const l=v[v.length-1],r=A.st&&A.connected&&A.st.R>-127?A.st.R:null;
+  if(l&&r!==null){dot.setAttribute('cx',l[0]);dot.setAttribute('cy',l[1])}else{dot.setAttribute('cx',-20)}
+  P('tripChip').textContent=r===null?'No phone link':'Phone signal '+r+' dBm'+(A.st.N?' · near':' · away');
+  const h=new Date().getHours();P('hiTxt').textContent=h<12?'Good morning':h<18?'Good afternoon':'Good evening';
+  P('sClk').textContent=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}).replace(/\s?[AP]M$/i,'');
+}
+setInterval(()=>{sample();tripDraw();if(curTab==='results'&&performance.now()-lastDraw>1500)drawResults()},500);
+addEventListener('resize',()=>{if(curTab==='results')drawResults()});
+
+/* ===================== SIGN IN (profile saved on this phone) ===================== */
+const AU={tries:0,lockUntil:0};
+const prof=()=>{try{return JSON.parse(localStorage.getItem('sg_profile')||'null')}catch(e){return null}};
+async function hashPin(pin,salt){const s=salt+':'+pin;
+  if(crypto.subtle){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')}
+  let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return 'f'+h.toString(16)}
+function applyProfile(){const p=prof(),n=p?p.name:'';P('hiName').textContent=n||'SeatGuard';P('pName').textContent=n||'Profile';P('pAv').textContent=(n||'S').slice(0,1).toUpperCase()}
+function showAuth(){const p=prof();$('auth').hidden=false;$('aErr').textContent='';$('aPin').value='';$('aPin2').value='';
+  $('aNameF').hidden=!!p;$('aPin2F').hidden=!!p;$('aForgot').hidden=!p;$('aForgot').textContent='Forgot PIN? Remove this profile';$('aForgot').dataset.arm='';
+  $('aH').textContent=p?'Welcome back, '+p.name:'Create your profile';$('aSub').textContent=p?'Enter your 4-digit PIN to open SeatGuard.':'Your name and PIN are saved on this phone only.';
+  $('aGo').textContent=p?'Sign in':'Create profile';setTimeout(()=>(p?$('aPin'):$('aName')).focus(),50)}
+$('aForm').onsubmit=async e=>{e.preventDefault();const p=prof(),pin=$('aPin').value.trim(),err=$('aErr');
+  if(!/^\d{4}$/.test(pin)){err.textContent='The PIN must be 4 digits.';return}
+  if(!p){const name=$('aName').value.trim();if(!name){err.textContent='Enter your name.';return}
+    if($('aPin2').value.trim()!==pin){err.textContent='The two PINs do not match.';return}
+    const salt=Math.random().toString(36).slice(2,10);localStorage.setItem('sg_profile',JSON.stringify({name,salt,h:await hashPin(pin,salt)}))}
+  else{if(Date.now()<AU.lockUntil){err.textContent='Too many wrong PINs. Try again in '+Math.ceil((AU.lockUntil-Date.now())/1000)+' s.';return}
+    if(await hashPin(pin,p.salt)!==p.h){AU.tries++;$('aPin').value='';if(AU.tries>=5){AU.tries=0;AU.lockUntil=Date.now()+30000;err.textContent='Too many wrong PINs. Wait 30 s.'}else err.textContent='Wrong PIN. '+(5-AU.tries)+' tries left.';return}
+    AU.tries=0}
+  try{sessionStorage.setItem('sg_in','1')}catch(x){}$('auth').hidden=true;applyProfile();log('Signed in as '+prof().name)};
+$('aForgot').onclick=()=>{const b=$('aForgot');if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Tap again to remove the profile and its saved alerts';return}
+  ['sg_profile','sg_events'].forEach(k=>{try{localStorage.removeItem(k)}catch(x){}});EVS=[];showAuth()};
+P('bOut').onclick=()=>{try{sessionStorage.removeItem('sg_in')}catch(x){}showAuth()};
+applyProfile();
+{let ok=false;try{ok=sessionStorage.getItem('sg_in')==='1'&&!!prof()}catch(x){}if(!ok)showAuth()}
+
+/* ===================== MODE + ROUTING ===================== */
+function setMode(m){if(mode==='wokwi'&&m!=='wokwi'&&wk.cli)wkLink();mode=m;try{localStorage.setItem('sg_mode',m)}catch(e){}$('mSim').classList.toggle('on',m==='sim');$('mBle').classList.toggle('on',m==='ble');$('mWk').classList.toggle('on',m==='wokwi');
+  A.st=null;A.connected=false;A.adv=false;resetHist();P('log').textContent='';P('pMsg').textContent='';
+  const w=m==='ble'?bleSupportMsg():'';P('bleWarn').style.display=w?'':'none';P('bleWarn').textContent=w;
+  if(m!=='sim'&&location.hash!=='#phone')location.hash='phone';log(m==='sim'?'Simulation mode':m==='wokwi'?'Wokwi mode: start the Wokwi simulation, then press Link':'Real BLE mode: press Connect')}
+$('mSim').onclick=()=>setMode('sim');$('mWk').onclick=()=>setMode('wokwi');$('mBle').onclick=()=>setMode('ble');
+function route(){const v=(location.hash||(innerWidth<=600?'#phone':'#simulator')).slice(1);const ok=['simulator','phone','results','manual','firmware'].includes(v)?v:'simulator',view=ok==='results'?'phone':ok;
+  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+view));document.body.classList.toggle('vphone',view==='phone');
+  document.querySelectorAll('nav.top a').forEach(a=>a.classList.toggle('on',a.dataset.v===ok));
+  if(view==='phone'||view==='simulator')mountPhone(view);
+  if(ok==='results')goTab('results');else if(ok==='phone'&&curTab==='results')goTab('home')}
+addEventListener('hashchange',route);route();
+$('cpy').onclick=async()=>{try{await navigator.clipboard.writeText($('fw').textContent);$('cpyMsg').textContent='Copied.'}catch(e){$('cpyMsg').textContent='Copy blocked here: select the code and copy it by hand.'}};
+document.querySelectorAll('[data-j]').forEach(a=>a.onclick=e=>{e.preventDefault();$(a.dataset.j).scrollIntoView({behavior:'smooth'})});
+{let m='wokwi';try{m=localStorage.getItem('sg_mode')||'wokwi'}catch(e){}if(!['sim','wokwi','ble'].includes(m))m='wokwi';setMode(m);
+ if(m==='wokwi'&&typeof mqtt!=='undefined'&&P('wkCode').value.trim())setTimeout(()=>{if(!wk.cli)wkLink()},300)}
+}
+</script>
+</body>
+</html>
